@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Cairo & Tajawal Arabic Fonts + Inter fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            surface: '#111827',
+            surfaceElev: '#1e293b',
+            accent: '#38bdf8',
+            accentGlow: '#0284c7',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle animations and scrollbar styling for dark mode */
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Cairo', 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(17, 24, 39, 0.92), rgba(15, 23, 42, 0.88));
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65);
+    }
+
+    .option-btn {
+      transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.6);
+      background-color: rgba(30, 41, 59, 0.95);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+
+    .timer-urgent {
+      animation: pulseUrgent 1.1s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-center items-center p-3 sm:p-6 selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Main Application Container -->
+  <main id="app" class="w-full max-w-3xl mx-auto">
+
+    <!-- ==================== SCREEN 1: LANDING PAGE ==================== -->
+    <section id="landing-screen" class="glass-card rounded-3xl p-7 sm:p-12 text-center space-y-7">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-400/25 text-sky-400 mx-auto">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+
+      <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">Quiz</h1>
+
+      <form id="start-form" class="max-w-md mx-auto space-y-4">
+        <div class="text-right">
+          <label for="student-name" class="block text-sm font-semibold text-slate-300 mb-2">
+            اسم الطالب
+          </label>
+          <input
+            type="text"
+            id="student-name"
+            name="studentName"
+            required
+            autocomplete="off"
+            placeholder="أدخل اسمك الكامل"
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/25 text-base transition"
+          />
+        </div>
+
+        <button
+          type="submit"
+          id="start-btn"
+          class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-l from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-lg shadow-lg shadow-sky-900/40 transition transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+        >
+          ابدأ الاختبار
+        </button>
+      </form>
+
+      <!-- Blocked / Message Box (only shown when needed, e.g., duplicate attempt or empty name) -->
+      <div id="landing-message" class="hidden max-w-md mx-auto p-4 rounded-2xl border text-sm font-semibold leading-relaxed"></div>
+    </section>
+
+    <!-- ==================== SCREEN 2: ACTIVE QUIZ ==================== -->
+    <section id="quiz-screen" class="hidden glass-card rounded-3xl p-5 sm:p-8 space-y-6">
+      <!-- Top Bar: Progress, Student Name, Difficulty Badge & Live Timer -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span id="question-counter" class="text-sm font-bold text-sky-400">السؤال 1 من 30</span>
+            <span id="difficulty-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full border">سهل</span>
+          </div>
+          <p id="active-student-display" class="text-xs text-slate-400"></p>
+        </div>
+
+        <!-- Countdown Timer Box -->
+        <div id="timer-box" class="flex items-center gap-2 px-4 py-2 rounded-2xl bg-slate-900 border border-slate-700/80">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-sky-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="timer-display" class="text-lg font-extrabold tabular-nums text-white">25s</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-gradient-to-l from-sky-400 to-blue-600 transition-all duration-300" style="width: 3.33%;"></div>
+      </div>
+
+      <!-- Question Text -->
+      <div class="space-y-2 pt-1">
+        <span id="question-topic" class="inline-block text-xs font-semibold text-slate-400 bg-slate-800/80 px-3 py-1 rounded-xl"></span>
+        <h2 id="question-text" class="text-lg sm:text-xl font-bold text-white leading-relaxed"></h2>
+      </div>
+
+      <!-- Options List -->
+      <div id="options-container" class="grid grid-cols-1 gap-3"></div>
+
+      <!-- Bottom Status / Action Bar -->
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800/80">
+        <span id="auto-advance-status" class="text-xs text-slate-400">اختر إجابة واحدة للانتقال التلقائي أو انتظر انتهاء الوقت</span>
+        <button
+          type="button"
+          id="next-question-btn"
+          class="hidden px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer"
+        >
+          التالي
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: RESULTS & STUDY REVIEW ==================== -->
+    <section id="results-screen" class="hidden space-y-6">
+      <!-- Score Summary Card -->
+      <div class="glass-card rounded-3xl p-6 sm:p-9 text-center space-y-5">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-400 mx-auto">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </div>
+
+        <div class="space-y-1">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white">نتيجة الاختبار</h2>
+          <p id="result-student-name" class="text-sm sm:text-base text-slate-300 font-semibold"></p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 max-w-md mx-auto pt-2">
+          <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
+            <div class="text-xs text-slate-400 mb-1">الدرجة</div>
+            <div id="result-score" class="text-2xl sm:text-3xl font-extrabold text-sky-400">0 / 30</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
+            <div class="text-xs text-slate-400 mb-1">النسبة المئوية</div>
+            <div id="result-percentage" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0%</div>
+          </div>
+        </div>
+
+        <!-- Background Submission Status Indicator -->
+        <div id="submission-status" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/70">
+          <span id="submission-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="submission-text">جاري إرسال النتيجة...</span>
+        </div>
+      </div>
+
+      <!-- Complete Study Review Section -->
+      <div class="glass-card rounded-3xl p-5 sm:p-8 space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+          <h3 class="text-xl sm:text-2xl font-extrabold text-white">مراجعة الأسئلة</h3>
+          <span id="review-stats" class="text-xs sm:text-sm font-semibold text-slate-400"></span>
+        </div>
+
+        <div id="review-list" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURATION & CONSTANTS
+     * =========================================================================
+     */
+    const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/salmaelsherif875@gmail.com";
+    const STORAGE_KEY_ATTEMPTS = "ict_quiz_completed_attempts_v1";
+    const STORAGE_KEY_SESSION_LOCK = "ict_quiz_session_completed_v1";
+
+    const DIFFICULTY_CONFIG = {
+      "سهل": { seconds: 25, badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
+      "متوسط": { seconds: 40, badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
+      "صعب": { seconds: 60, badgeClass: "bg-rose-500/15 text-rose-300 border-rose-500/30" }
+    };
+
+    /**
+     * =========================================================================
+     * QUESTION BANK (30 QUESTIONS STRICTLY FROM PAGES 7–50 AND 61–77)
+     * =========================================================================
+     * Units 1-4 (pp. 7-50): Data/Information/Knowledge, Media & Media Literacy,
+     * Information Ethics/Geotagging/Cybercrime, Personal Data/Privacy/Image/Publicity,
+     * Intellectual Property (Patents, Utility Models, Industrial Designs, Trademarks,
+     * Copyrights, Creative Commons), Information Security (CIA, Malware, Auth, 2FA,
+     * Phishing, Social Engineering, Encryption, Symmetric/Asymmetric, Digital Signature,
+     * SSL/TLS), Information Society (Society 5.0, Big Data, AI, ML, IoT, VR, AR,
+     * Technostress, Digital Divide).
+     *
+     * Unit 6 Lessons 1-6 (pp. 61-77): Analog vs Digital & A-D/D-A, Bits/Bytes/KB/MB/GB/TB/
+     * Binary-Decimal, Hexadecimal & conversions, Character Encoding/ASCII/Unicode/UTF-8/
+     * Encoding/Decoding/Character Corruption/Font, Binary Addition & Subtraction,
+     * Complements (One's & Two's Complement & Subtraction by complements).
+     */
+    const QUESTION_BANK = [
+      {
+        id: 1,
+        topic: "الوحدة الأولى: البيانات والمعلومات والمعرفة",
+        difficulty: "سهل",
+        question: "ما العلاقة الصحيحة التي توضح تدرج تكوّن المعرفة (Knowledge) انطلاقاً من البيانات (Data)؟",
+        options: [
+          "البيانات حقائق خام غير منظمة، وعند معالجتها وتنظيمها تصبح معلومات، وبفهمها وتطبيقها تتكوّن المعرفة",
+          "المعرفة هي أرقام خام غير معالجة، وتتحول بعد الفهم إلى بيانات ثم معلومات",
+          "المعلومات هي الخبرات الشخصية فقط، ولا تعتمد على معالجة البيانات",
+          "البيانات والمعلومات والمعرفة مفاهيم متطابقة تماماً ولا يوجد فرق بينها"
+        ],
+        correctAnswer: "البيانات حقائق خام غير منظمة، وعند معالجتها وتنظيمها تصبح معلومات، وبفهمها وتطبيقها تتكوّن المعرفة",
+        explanation: "البيانات (Data) هي رموز أو حقائق أولية خام، وعند تنظيمها ومعالجتها وربطها بسياق تصبح معلومات (Information)، ثم تتحول إلى معرفة (Knowledge) عند استيعابها واستخدامها في الفهم واتخاذ القرار."
+      },
+      {
+        id: 2,
+        topic: "الوحدة الأولى: الإعلام والتربية الإعلامية",
+        difficulty: "سهل",
+        question: "ماذا تعني التربية الإعلامية الرقمية (Media Literacy)؟",
+        options: [
+          "القدرة على الوصول إلى المحتوى الإعلامي وتحليله وتقييمه وإنشائه بوعي ونقد ومسؤولية",
+          "تصديق جميع الأخبار المنشورة على منصات التواصل الاجتماعي دون تحقق",
+          "الاقتصار على مشاهدة مقاطع الفيديو دون إنتاج أي محتوى أو تفاعل",
+          "حظر جميع مصادر الإعلام الرقمي والاعتماد على مصدر واحد فقط"
+        ],
+        correctAnswer: "القدرة على الوصول إلى المحتوى الإعلامي وتحليله وتقييمه وإنشائه بوعي ونقد ومسؤولية",
+        explanation: "التربية الإعلامية (Media Literacy) تمكّن الفرد من قراءة الرسائل الإعلامية بوعي نقدي، والتحقق من مصداقيتها ومصادرها، وتجنب التضليل الإعلامي، وإنتاج محتوى أخلاقي ومسؤول."
+      },
+      {
+        id: 3,
+        topic: "الوحدة الثانية: أخلاقيات المعلومات والوسم الجغرافي",
+        difficulty: "متوسط",
+        question: "ما المخاطرة المرتبطة بتفعيل الوسم الجغرافي (Geotagging) في الصور المنشورة علناً عبر الإنترنت؟",
+        options: [
+          "الكشف عن الموقع الجغرافي الدقيق ومواعيد تحركات الشخص مما قد يعرض سلامته أو خصوصيته للخطر",
+          "زيادة دقة ألوان الصورة وتقليل حجم ملفها تلقائياً عند الرفع",
+          "تشفير بيانات الصورة بحيث يستحيل معرفة مكان التقاطها لأي جهة",
+          "تحويل الصورة من صيغة رقمية إلى إشارة تناظرية (Analog)"
+        ],
+        correctAnswer: "الكشف عن الموقع الجغرافي الدقيق ومواعيد تحركات الشخص مما قد يعرض سلامته أو خصوصيته للخطر",
+        explanation: "يُضمّن الوسم الجغرافي (Geotagging) إحداثيات الموقع في بيانات الملف (Metadata)، وقد يستغلها مهاجمون أو جهات غير مخولة لمعرفة مكان المنزل أو المسارات اليومية."
+      },
+      {
+        id: 4,
+        topic: "الوحدة الثانية: الجرائم السيبرانية وحماية البيانات الشخصية",
+        difficulty: "متوسط",
+        question: "ما الفرق الأساسي بين حق الخصوصية (Privacy) وحق الصورة وحق الدعاية/الاستغلال التجاري (Image & Publicity Rights)؟",
+        options: [
+          "الخصوصية تحمي الحياة الشخصية وعدم التدخل فيها، بينما تحمي حقوق الصورة والدعاية استخدام ملامح الشخص وهويته دون إذن",
+          "حق الدعاية يعني السماح لأي شركة باستخدام صورة الفرد مجاناً، بينما الخصوصية تمنع نشر الأخبار العامة",
+          "حق الصورة يقتصر على الوثائق الرسمية فقط، ولا يشمل الصور الفوتوغرافية أو الرقمية",
+          "لا يوجد أي فرق قانوني أو أخلاقي بين الخصوصية وحقوق الصورة والدعاية"
+        ],
+        correctAnswer: "الخصوصية تحمي الحياة الشخصية وعدم التدخل فيها، بينما تحمي حقوق الصورة والدعاية استخدام ملامح الشخص وهويته دون إذن",
+        explanation: "تتعلق حماية البيانات والخصوصية بصون المعلومات الشخصية وحياة الفرد، بينما تمنح حقوق الصورة والدعاية (Image & Publicity Rights) الشخص سلطة الموافقة أو المنع على استخدام صورته أو اسمه أو ملامحه."
+      },
+      {
+        id: 5,
+        topic: "الوحدة الثانية: الملكية الفكرية والمشاع الإبداعي",
+        difficulty: "متوسط",
+        question: "أي من أنواع الملكية الفكرية التالية يحمي المصنفات الأدبية والفنية والبرمجيات بمجرد إنشائها وتثبيتها في شكل ملموس؟",
+        options: [
+          "حقوق المؤلف (Copyrights)",
+          "العلامات التجارية (Trademarks)",
+          "نماذج المنفعة (Utility Models)",
+          "التصاميم الصناعية (Industrial Designs)"
+        ],
+        correctAnswer: "حقوق المؤلف (Copyrights)",
+        explanation: "تحمي حقوق المؤلف (Copyrights) الأعمال الإبداعية الأدبية والعلمية والفنية والبرمجية، بينما تحمي براءات الاختراع ونماذج المنفعة الابتكارات التقنية، وتحمي التصاميم الصناعية المظهر الجمالي للمنتج، وتميز العلامات التجارية مصدر السلع والخدمات."
+      },
+      {
+        id: 6,
+        topic: "الوحدة الثانية: رخص المشاع الإبداعي",
+        difficulty: "صعب",
+        question: "في رخص المشاع الإبداعي (Creative Commons - CC)، ماذا يترتب على إضافة شرط (NC - NonCommercial) وشرط (ND - NoDerivatives)؟",
+        options: [
+          "يُسمح بمشاركة المصنف كما هو دون تعديل، ويُحظر استخدامه لأغراض تجارية",
+          "يُسمح بتعديل المصنف وبيعه تجارياً دون ذكر اسم المؤلف",
+          "يصبح المصنف ملكاً عاماً بلا أي قيود على التعديل أو الاستخدام التجاري",
+          "يُمنع نسخ المصنف أو مشاركته بأي شكل حتى لغير الأغراض التجارية"
+        ],
+        correctAnswer: "يُسمح بمشاركة المصنف كما هو دون تعديل، ويُحظر استخدامه لأغراض تجارية",
+        explanation: "يرمز (NC) إلى الاستخدام غير التجاري (NonCommercial)، ويرمز (ND) إلى عدم اشتقاق أعمال معدّلة (NoDerivatives)، مما يسمح بإعادة التوزيع للأصل مع منع التعديل أو الاستغلال التجاري."
+      },
+      {
+        id: 7,
+        topic: "الوحدة الثالثة: أمن المعلومات وثلاثي CIA",
+        difficulty: "سهل",
+        question: "ماذا تمثل الأحرف الثلاثة في نموذج أمن المعلومات (CIA Triad)؟",
+        options: [
+          "السرية (Confidentiality)، والسلامة/التكاملية (Integrity)، والتوافرية (Availability)",
+          "التشفير (Cryptography)، والهوية (Identity)، والتدقيق (Auditing)",
+          "الخصوصية (Privacy)، والملكية (Intellectual Property)، والامتثال (Compliance)",
+          "التحقق (Authentication)، والتفويض (Authorization)، والمحاسبة (Accounting)"
+        ],
+        correctAnswer: "السرية (Confidentiality)، والسلامة/التكاملية (Integrity)، والتوافرية (Availability)",
+        explanation: "يرتكز أمن المعلومات على السرية (منع الوصول غير المصرح به)، والسلامة/التكاملية (حماية البيانات من التلاعب أو التعديل غير المشروع)، والتوافرية (ضمان إتاحة البيانات والأنظمة للمصرح لهم عند الحاجة)."
+      },
+      {
+        id: 8,
+        topic: "الوحدة الثالثة: المصادقة والهندسة الاجتماعية والتشفير",
+        difficulty: "متوسط",
+        question: "أي عبارة تصف بدقة الفرق بين التشفير المتماثل (Symmetric Encryption) والتشفير غير المتماثل (Asymmetric Encryption)؟",
+        options: [
+          "المتماثل يستخدم مفتاحاً سرياً مشتركاً للتشفير وفك التشفير، وغير المتماثل يستخدم زوجاً من المفاتيح (عام وخاص)",
+          "المتماثل لا يحتاج إلى أي مفاتيح، وغير المتماثل يستخدم كلمة مرور واحدة فقط",
+          "المتماثل يُستخدم في التوقيع الرقمي فقط، وغير المتماثل يُستخدم لنسخ الملفات محلياً",
+          "غير المتماثل أبطأ ولا يستخدم مفتاحاً عاماً، بينما المتماثل ينشر المفتاح الخاص للعلن"
+        ],
+        correctAnswer: "المتماثل يستخدم مفتاحاً سرياً مشتركاً للتشفير وفك التشفير، وغير المتماثل يستخدم زوجاً من المفاتيح (عام وخاص)",
+        explanation: "في التشفير المتماثل يُستخدم المفتاح ذاته للتشفير وفك التشفير، بينما يعتمد التشفير غير المتماثل على مفتاح عام (Public Key) ومفتاح خاص (Private Key)، وهو أساس التوقيع الرقمي وبروتوكولات مثل SSL/TLS."
+      },
+      {
+        id: 9,
+        topic: "الوحدة الثالثة: التهديدات السيبرانية وبروتوكولات الأمان",
+        difficulty: "صعب",
+        question: "كيف يسهم كل من التصيد الاحتيالي (Phishing)، والهندسة الاجتماعية (Social Engineering)، وبروتوكول (SSL/TLS) في سياق أمن المعلومات؟",
+        options: [
+          "التصيد والهندسة الاجتماعية يستهدفان خداع البشر للحصول على معلومات، بينما يؤمّن SSL/TLS الاتصال المشفر عبر الشبكة",
+          "SSL/TLS يخدع المستخدمين لسرقة كلمات المرور، بينما يمنع التصيد الاحتيالي البرمجيات الخبيثة",
+          "الهندسة الاجتماعية نوع من التشفير القوي، بينما التصيد الاحتيالي هو شهادة أمان للمواقع",
+          "جميعها تقنيات لزيادة سرعة الإنترنت دون تأثير على أمن البيانات"
+        ],
+        correctAnswer: "التصيد والهندسة الاجتماعية يستهدفان خداع البشر للحصول على معلومات، بينما يؤمّن SSL/TLS الاتصال المشفر عبر الشبكة",
+        explanation: "تعتمد الهندسة الاجتماعية والتصيد الاحتيالي على التلاعب النفسي وخداع الضحية لكشف بيانات حساسة، بينما يوفر SSL/TLS تشفيراً وهوية للاتصال بين المتصفح والخادم (كما في HTTPS)."
+      },
+      {
+        id: 10,
+        topic: "الوحدة الرابعة: مجتمع المعلومات والمجتمع 5.0",
+        difficulty: "متوسط",
+        question: "ما السمة المميزة لمفهوم المجتمع 5.0 (Society 5.0) مقارنة بالمراحل السابقة؟",
+        options: [
+          "التركيز على الإنسان وتحقيق التوازن بين التقدم التكنولوجي (الذكاء الاصطناعي والبيانات الضخمة وإنترنت الأشياء) وحل المشكلات المجتمعية",
+          "استبدال البشر بالكامل في جميع شؤون الحياة دون اعتبار للقيم أو جودة الحياة",
+          "الاعتماد على الزراعة اليدوية فقط ورفض التقنيات الرقمية الحديثة",
+          "حصر استخدام البيانات الضخمة في الخوادم المحلية دون ربط الأجهزة"
+        ],
+        correctAnswer: "التركيز على الإنسان وتحقيق التوازن بين التقدم التكنولوجي (الذكاء الاصطناعي والبيانات الضخمة وإنترنت الأشياء) وحل المشكلات المجتمعية",
+        explanation: "يضع المجتمع 5.0 (Society 5.0) الإنسان في صميم التطوير، موظفاً الذكاء الاصطناعي (AI)، وتعلم الآلة (ML)، والبيانات الضخمة (Big Data)، وإنترنت الأشياء (IoT) لرفع جودة الحياة ومعالجة التحديات الاجتماعية."
+      },
+      {
+        id: 11,
+        topic: "الوحدة الرابعة: التقنيات الحديثة والتحديات المجتمعية",
+        difficulty: "متوسط",
+        question: "ما الفرق بين الواقع الافتراضي (VR) والواقع المعزز (AR)، وما المقصود بالإجهاد التقني (Technostress) والفجوة الرقمية (Digital Divide)؟",
+        options: [
+          "VR ينقل المستخدم لبيئة افتراضية غامرة وAR يضيف عناصر رقمية للعالم الواقعي؛ والإجهاد التقني ضغط نفسي ناتج عن التقنية والفجوة الرقمية تفاوت الوصول إليها",
+          "VR يضيف نصوصاً على الواقع وAR يعزل المستخدم تماماً؛ والفجوة الرقمية تعني سرعة المعالج",
+          "الإجهاد التقني هو زيادة سعة التخزين، والفجوة الرقمية تعني تشفير البيانات",
+          "لا يوجد فرق بين VR وAR، وكلاهما يعني إنترنت الأشياء"
+        ],
+        correctAnswer: "VR ينقل المستخدم لبيئة افتراضية غامرة وAR يضيف عناصر رقمية للعالم الواقعي؛ والإجهاد التقني ضغط نفسي ناتج عن التقنية والفجوة الرقمية تفاوت الوصول إليها",
+        explanation: "يغمر الواقع الافتراضي (Virtual Reality) المستخدم في بيئة محاكاة، بينما يدمج الواقع المعزز (Augmented Reality) عناصر افتراضية فوق البيئة الحقيقية. ويمثل الإجهاد التقني عبئاً نفسياً من كثرة التقنيات، بينما تعبر الفجوة الرقمية عن عدم تكافؤ الوصول والمهارات الرقمية."
+      },
+      {
+        id: 12,
+        topic: "الوحدة الرابعة: الذكاء الاصطناعي وتعلم الآلة والبيانات الضخمة",
+        difficulty: "سهل",
+        question: "كيف يرتبط تعلم الآلة (Machine Learning) والبيانات الضخمة (Big Data) بالذكاء الاصطناعي (AI)؟",
+        options: [
+          "تعلم الآلة فرع من الذكاء الاصطناعي يمكّن الأنظمة من التعلّم من البيانات الضخمة وتحسين الأداء دون برمجة صريحة لكل حالة",
+          "البيانات الضخمة هي نوع من الشاشات، وتعلم الآلة هو كابل شبكة",
+          "الذكاء الاصطناعي لا يستفيد من البيانات ولا يتطور مع زيادة الأمثلة",
+          "تعلم الآلة يقتصر على إدخال الأرقام الثنائية يدوياً فقط"
+        ],
+        correctAnswer: "تعلم الآلة فرع من الذكاء الاصطناعي يمكّن الأنظمة من التعلّم من البيانات الضخمة وتحسين الأداء دون برمجة صريحة لكل حالة",
+        explanation: "يُعد الذكاء الاصطناعي مجالاً واسعاً لمحاكاة القدرات الذكية، ويعتمد تعلم الآلة (ML) على تحليل الأنماط في البيانات الضخمة (Big Data) للتنبؤ واتخاذ القرار وتحسين الأداء بمرور الوقت."
+      },
+      {
+        id: 13,
+        topic: "الوحدة السادسة - الدرس 1: التناظري والرقمي والتحويل A-D و D-A",
+        difficulty: "سهل",
+        question: "ما وظيفة محول التناظري إلى رقمي (A/D Converter) ومحول الرقمي إلى تناظري (D/A Converter)؟",
+        options: [
+          "A/D يحوّل الإشارة التناظرية المستمرة إلى قيم رقمية، وD/A يحوّل الإشارة الرقمية إلى إشارة تناظرية",
+          "A/D يحوّل الملفات النصية إلى صور، وD/A يحذف البيانات المؤقتة",
+          "كلاهما يحوّل النظام العشري إلى النظام الست عشري فقط",
+          "A/D يُستخدم لزيادة جهد البطارية، وD/A يُستخدم لتبريد المعالج"
+        ],
+        correctAnswer: "A/D يحوّل الإشارة التناظرية المستمرة إلى قيم رقمية، وD/A يحوّل الإشارة الرقمية إلى إشارة تناظرية",
+        explanation: "الإشارات التناظرية (Analog) مستمرة في قيمها مثل الصوت الطبيعي، بينما الإشارات الرقمية (Digital) متقطعة وممثلة بقيم منفصلة؛ لذا يحوّل A/D الإشارة التناظرية ليعالجها الحاسوب رقمياً، ويحوّل D/A الرقمية لإخراجها كصوت أو إشارة تناظرية."
+      },
+      {
+        id: 14,
+        topic: "الوحدة السادسة - الدرس 2: البت والبايت ووحدات القياس",
+        difficulty: "سهل",
+        question: "كم بت (Bit) يساوي البايت الواحد (1 Byte)، وما الترتيب التصاعدي الصحيح للوحدات: KB، MB، GB، TB؟",
+        options: [
+          "1 Byte = 8 bits، والترتيب التصاعدي هو: KB ثم MB ثم GB ثم TB",
+          "1 Byte = 4 bits، والترتيب التصاعدي هو: TB ثم GB ثم MB ثم KB",
+          "1 Byte = 16 bits، والترتيب التصاعدي هو: GB ثم MB ثم KB ثم TB",
+          "1 Byte = 10 bits، والترتيب التصاعدي هو: MB ثم KB ثم TB ثم GB"
+        ],
+        correctAnswer: "1 Byte = 8 bits، والترتيب التصاعدي هو: KB ثم MB ثم GB ثم TB",
+        explanation: "يتكون البايت (Byte) من 8 بتات (Bits)، وتتصاعد وحدات سعة البيانات من الكيلوبايت (KB) فالميجابايت (MB) فالجيجابايت (GB) فالتيرابايت (TB)."
+      },
+      {
+        id: 15,
+        topic: "الوحدة السادسة - الدرس 2: التحويل بين الثنائي والعشري",
+        difficulty: "متوسط",
+        question: "ما القيمة العشرية للعدد الثنائي (10110)₂؟",
+        options: [
+          "22",
+          "18",
+          "26",
+          "14"
+        ],
+        correctAnswer: "22",
+        explanation: "بحساب أوزان الخانات من اليمين إلى اليسار (قوى الأساس 2): (1×16) + (0×8) + (1×4) + (1×2) + (0×1) = 16 + 0 + 4 + 2 + 0 = 22."
+      },
+      {
+        id: 16,
+        topic: "الوحدة السادسة - الدرس 2: التحويل من العشري إلى الثنائي",
+        difficulty: "متوسط",
+        question: "ما التمثيل الثنائي للعدد العشري (13)₁₀؟",
+        options: [
+          "1101",
+          "1011",
+          "1110",
+          "1001"
+        ],
+        correctAnswer: "1101",
+        explanation: "العدد 13 يساوي 8 + 4 + 1، وبوضع (1) في خانات القوى (2³=8، 2²=4، 2⁰=1) و(0) في خانة (2¹=2) نحصل على (1101)₂."
+      },
+      {
+        id: 17,
+        topic: "الوحدة السادسة - الدرس 3: النظام الست عشري (Hexadecimal)",
+        difficulty: "سهل",
+        question: "في النظام الست عشري (Hexadecimal - الأساس 16)، بماذا تُقابل الرموز A و C و F في النظام العشري؟",
+        options: [
+          "A = 10، و C = 12، و F = 15",
+          "A = 11، و C = 13، و F = 16",
+          "A = 9، و C = 11، و F = 14",
+          "A = 10، و C = 14، و F = 15"
+        ],
+        correctAnswer: "A = 10، و C = 12، و F = 15",
+        explanation: "يستخدم النظام الست عشري الأرقام من 0 إلى 9 ثم الحروف من A إلى F لتمثيل القيم من 10 إلى 15: A=10، B=11، C=12، D=13، E=14، F=15."
+      },
+      {
+        id: 18,
+        topic: "الوحدة السادسة - الدرس 3: التحويل بين الثنائي والست عشري",
+        difficulty: "متوسط",
+        question: "ما التمثيل الست عشري للعدد الثنائي (1111 0010)₂؟",
+        options: [
+          "F2",
+          "E2",
+          "F3",
+          "D2"
+        ],
+        correctAnswer: "F2",
+        explanation: "نقسم العدد الثنائي إلى مجموعتين كل منهما 4 بتات من اليمين: المجموعة اليمنى (0010)₂ = 2، والمجموعة اليسرى (1111)₂ = 15 وتُكتب F، فالناتج هو F2."
+      },
+      {
+        id: 19,
+        topic: "الوحدة السادسة - الدرس 3: التحويل من الست عشري إلى العشري",
+        difficulty: "صعب",
+        question: "ما القيمة العشرية للعدد الست عشري (2A)₁₆؟",
+        options: [
+          "42",
+          "210",
+          "36",
+          "52"
+        ],
+        correctAnswer: "42",
+        explanation: "نضرب كل خانة في قوة الأساس 16 المقابلة لموقعها: (2 × 16¹) + (A × 16⁰) = (2 × 16) + (10 × 1) = 32 + 10 = 42."
+      },
+      {
+        id: 20,
+        topic: "الوحدة السادسة - الدرس 4: ترميز المحارف والخطوط",
+        difficulty: "متوسط",
+        question: "ما الفرق الرئيسي بين ASCII و Unicode / UTF-8 في تمثيل المحارف؟",
+        options: [
+          "ASCII يغطي مجموعة محدودة من المحارف (غالباً اللاتينية والرموز الأساسية)، بينما يدعم Unicode (مثل UTF-8) طيفاً واسعاً جداً من لغات العالم ورموزه",
+          "ASCII يدعم جميع اللغات العالمية بما فيها العربية والرموز التعبيرية، بينما Unicode يدعم الأرقام فقط",
+          "UTF-8 نظام تشفير سري لكلمات المرور ولا يُستخدم لتمثيل النصوص",
+          "لا يوجد أي فرق بين ASCII و Unicode في عدد المحارف المدعومة"
+        ],
+        correctAnswer: "ASCII يغطي مجموعة محدودة من المحارف (غالباً اللاتينية والرموز الأساسية)، بينما يدعم Unicode (مثل UTF-8) طيفاً واسعاً جداً من لغات العالم ورموزه",
+        explanation: "صُمم ASCII لتمثيل مجموعة محدودة من الرموز، أما معيار Unicode (ومن ترميزاته الشائعة UTF-8) فيهدف إلى منح كل حرف في مختلف لغات العالم رقماً فريداً موحداً."
+      },
+      {
+        id: 21,
+        topic: "الوحدة السادسة - الدرس 4: الترميز وفك الترميز وتلف المحارف والخط",
+        difficulty: "صعب",
+        question: "متى يحدث تشوّه أو تلف المحارف (Character Corruption / Mojibake) عند عرض نص رقمي، وما دور الخط (Font)؟",
+        options: [
+          "يحدث تلف المحارف عند فك الترميز (Decoding) بنظام ترميز غير مطابق لنظام الترميز (Encoding) الأصلي، بينما يحدد الخط (Font) الشكل البصري لرسم المحارف",
+          "يحدث تلف المحارف بسبب زيادة حجم الشاشة، والخط هو الذي يحدد عنوان IP للجهاز",
+          "يحدث تلف المحارف فقط عند استخدام الخط العريض، والخط يقوم بضغط الملفات",
+          "تلف المحارف يعني حذف الملف نهائياً من القرص الصلب ولا علاقة له بالترميز"
+        ],
+        correctAnswer: "يحدث تلف المحارف عند فك الترميز (Decoding) بنظام ترميز غير مطابق لنظام الترميز (Encoding) الأصلي، بينما يحدد الخط (Font) الشكل البصري لرسم المحارف",
+        explanation: "الترميز (Encoding) يحوّل المحارف إلى أرقام/بايتات، وفك الترميز (Decoding) يعيدها إلى محارف؛ وعند اختلاف جدول الترميز عند القراءة تظهر رموز مشوهة (Character Corruption)، في حين يعرض الخط (Font) الشكل المرئي للحرف."
+      },
+      {
+        id: 22,
+        topic: "الوحدة السادسة - الدرس 5: الجمع الثنائي",
+        difficulty: "سهل",
+        question: "ما ناتج الجمع الثنائي (101)₂ + (011)₂؟",
+        options: [
+          "1000",
+          "1110",
+          "0110",
+          "1010"
+        ],
+        correctAnswer: "1000",
+        explanation: "من اليمين: 1+1 = 0 والباقي 1؛ ثم 0+1+1(باقي) = 0 والباقي 1؛ ثم 1+0+1(باقي) = 0 والباقي 1؛ فالناتج هو (1000)₂ (وهو 5 + 3 = 8 بالعشري)."
+      },
+      {
+        id: 23,
+        topic: "الوحدة السادسة - الدرس 5: الطرح الثنائي",
+        difficulty: "متوسط",
+        question: "ما ناتج الطرح الثنائي (1100)₂ − (0101)₂؟",
+        options: [
+          "0111",
+          "1001",
+          "0101",
+          "1011"
+        ],
+        correctAnswer: "0111",
+        explanation: "بالاستلاف من الخانات الأعلى: (1100)₂ يساوي 12 بالعشري و(0101)₂ يساوي 5 بالعشري؛ 12 − 5 = 7، و7 بالثنائي يساوي (0111)₂."
+      },
+      {
+        id: 24,
+        topic: "الوحدة السادسة - الدرس 6: المتمم الأحادي (One's Complement)",
+        difficulty: "سهل",
+        question: "كيف يُحسب المتمم الأحادي (One's Complement) لعدد ثنائي؟",
+        options: [
+          "بقلب كل بت في العدد: تحويل كل (0) إلى (1) وكل (1) إلى (0)",
+          "بإضافة (1) إلى كل خانة دون قلب الأصفار والواحدات",
+          "بحذف أول بت من اليسار وإضافة صفر في اليمين",
+          "بتحويل العدد إلى النظام العشري ثم قسمته على 2"
+        ],
+        correctAnswer: "بقلب كل بت في العدد: تحويل كل (0) إلى (1) وكل (1) إلى (0)",
+        explanation: "يُكوّن المتمم الأحادي (One's Complement) بعكس (قلب) جميع بتات العدد الثنائي: يصبح 0 → 1 و 1 → 0."
+      },
+      {
+        id: 25,
+        topic: "الوحدة السادسة - الدرس 6: المتمم الثنائي (Two's Complement)",
+        difficulty: "متوسط",
+        question: "ما المتمم الثنائي (Two's Complement) للعدد الثنائي المكوّن من 4 بتات (0110)₂؟",
+        options: [
+          "1010",
+          "1001",
+          "0111",
+          "1100"
+        ],
+        correctAnswer: "1010",
+        explanation: "أولاً نوجد المتمم الأحادي لـ (0110)₂ وهو (1001)₂، ثم نضيف (1) إلى خانة الآحاد: 1001 + 1 = (1010)₂."
+      },
+      {
+        id: 26,
+        topic: "الوحدة السادسة - الدرس 6: الطرح باستخدام المتممات",
+        difficulty: "صعب",
+        question: "عند إجراء الطرح (A − B) باستخدام المتمم الثنائي (Two's Complement) في عدد ثابت من البتات، ماذا يعني وجود محمول نهائي (Carry-out) من الخانة الأخيرة؟",
+        options: [
+          "يعني أن الناتج موجب (أو صفر)، ويُهمل المحمول الزائد عن عرض البتات المحدد ليكون الباقي هو النتيجة الصحيحة",
+          "يعني وجود خطأ برمجي ويجب إعادة ضبط النظام بالكامل",
+          "يعني أن الناتج سالب دائماً ولا يُهمل المحمول أبداً",
+          "يعني تحويل العدد من النظام الثنائي إلى النظام الست عشري"
+        ],
+        correctAnswer: "يعني أن الناتج موجب (أو صفر)، ويُهمل المحمول الزائد عن عرض البتات المحدد ليكون الباقي هو النتيجة الصحيحة",
+        explanation: "في الطرح بالمتمم الثنائي لعدد ثابت من الخانات، نجمع المطروح منه (A) مع المتمم الثنائي للمطروح (B): إذا نتج Carry-out في خانة الإشارة/النهاية فهذا يدل على أن النتيجة موجبة أو صفر ويُطرح/يُهمل المحمول الفائض خارج عرض البتات."
+      },
+      {
+        id: 27,
+        topic: "الوحدة السادسة - الدرس 6: مقارنة المتمم الأحادي والثنائي",
+        difficulty: "صعب",
+        question: "ما العلاقة المباشرة بين المتمم الأحادي (One's Complement) والمتمم الثنائي (Two's Complement) لعدد ثنائي؟",
+        options: [
+          "المتمم الثنائي يساوي المتمم الأحادي مضافاً إليه (1) في أقل خانة أهمية (LSB)",
+          "المتمم الأحادي يساوي المتمم الثنائي مضافاً إليه (2) دائماً",
+          "المتمم الثنائي هو عكس المتمم الأحادي بضربه في 10",
+          "لا توجد علاقة بين المتمم الأحادي والمتمم الثنائي"
+        ],
+        correctAnswer: "المتمم الثنائي يساوي المتمم الأحادي مضافاً إليه (1) في أقل خانة أهمية (LSB)",
+        explanation: "يُحسب المتمم الثنائي بأخذ المتمم الأحادي (قلب جميع البتات) ثم جمع (+1) على النتيجة (Two's Complement = One's Complement + 1)."
+      },
+      {
+        id: 28,
+        topic: "الوحدة الثالثة: البرمجيات الخبيثة والتحقق الثنائي",
+        difficulty: "سهل",
+        question: "ما الفائدة الرئيسية من تفعيل المصادقة الثنائية (Two-Factor Authentication - 2FA)؟",
+        options: [
+          "إضافة طبقة تحقق ثانية تتجاوز كلمة المرور وحدها (مثل رمز مؤقت أو عامل حيوي) لتقليل خطر اختراق الحساب",
+          "إلغاء الحاجة إلى كلمة مرور قوية تماماً وجعل الحساب مفتوحاً لأي جهاز",
+          "زيادة سعة التخزين السحابي مجاناً إلى ما لا نهاية",
+          "منع ظهور الإعلانات على جميع المواقع الإلكترونية"
+        ],
+        correctAnswer: "إضافة طبقة تحقق ثانية تتجاوز كلمة المرور وحدها (مثل رمز مؤقت أو عامل حيوي) لتقليل خطر اختراق الحساب",
+        explanation: "تعتمد المصادقة الثنائية (2FA) على عاملين مختلفين من عوامل التحقق (مثل شيء تعرفه ككلمة المرور، وشيء تملكه كالهاتف/رمز OTP، أو سمة حيوية)، مما يصعّب الوصول غير المصرح به حتى لو تسرّبت كلمة المرور."
+      },
+      {
+        id: 29,
+        topic: "الوحدة الثانية: براءات الاختراع ونماذج المنفعة والتصاميم",
+        difficulty: "متوسط",
+        question: "أي من الخيارات التالية يوضح الفارق بين براءة الاختراع (Patent) والتصميم الصناعي (Industrial Design)؟",
+        options: [
+          "براءة الاختراع تحمي حلاً تقنياً مبتكراً جديداً، بينما التصميم الصناعي يحمي المظهر الخارجي أو الشكل الجمالي للمنتج",
+          "براءة الاختراع تحمي المظهر الخارجي فقط، بينما التصميم الصناعي يحمي الخوارزميات البرمجية",
+          "كلاهما يحمي الشعارات والأسماء التجارية فقط",
+          "التصميم الصناعي يُمنح للأفكار النظرية المجردة دون أي تطبيق أو مظهر"
+        ],
+        correctAnswer: "براءة الاختراع تحمي حلاً تقنياً مبتكراً جديداً، بينما التصميم الصناعي يحمي المظهر الخارجي أو الشكل الجمالي للمنتج",
+        explanation: "تُمنح براءة الاختراع (Patent) للاختراعات التقنية الجديدة والقابلة للتطبيق الصناعي، بينما يحمي التصميم الصناعي (Industrial Design) الخصائص البصرية أو الشكلية للمنتج."
+      },
+      {
+        id: 30,
+        topic: "الوحدة السادسة - الدرس 2: وحدات سعة البيانات",
+        difficulty: "متوسط",
+        question: "أي من العبارات التالية صحيحة بخصوص وحدات قياس البيانات الرقمية (Bit, Byte, KB, MB, GB, TB)؟",
+        options: [
+          "البت (Bit) هو أصغر وحدة بيانات رقمية (0 أو 1)، وتأتي التيرابايت (TB) في مرتبة أعلى من الجيجابايت (GB)",
+          "الجيجابايت (GB) أصغر من الكيلوبايت (KB)، والبت يساوي 8 بايت",
+          "الميجابايت (MB) أكبر من التيرابايت (TB) في جميع أنظمة القياس",
+          "البايت (Byte) أصغر من البت (Bit) ولا يُستخدم لقياس حجم الملفات"
+        ],
+        correctAnswer: "البت (Bit) هو أصغر وحدة بيانات رقمية (0 أو 1)، وتأتي التيرابايت (TB) في مرتبة أعلى من الجيجابايت (GB)",
+        explanation: "البت (Bit) هو أصغر وحدة معلومات ثنائية (0 أو 1)، والبايت يساوي 8 بتات، وتتدرج الوحدات الكبرى صعوداً: KB < MB < GB < TB."
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * APPLICATION STATE
+     * =========================================================================
+     */
+    let state = {
+      studentName: "",
+      normalizedName: "",
+      questions: [],        // Shuffled options per question for this run
+      currentIndex: 0,
+      userAnswers: [],      // Stores { questionId, selectedOption, isCorrect, timedOut }
+      timeLeft: 0,
+      timerInterval: null,
+      advanceTimeout: null,
+      isTransitioning: false,
+      completedAt: null
+    };
+
+    /**
+     * =========================================================================
+     * DOM REFERENCES
+     * =========================================================================
+     */
+    const landingScreen = document.getElementById("landing-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultsScreen = document.getElementById("results-screen");
+
+    const startForm = document.getElementById("start-form");
+    const studentNameInput = document.getElementById("student-name");
+    const landingMessage = document.getElementById("landing-message");
+
+    const questionCounterEl = document.getElementById("question-counter");
+    const difficultyBadgeEl = document.getElementById("difficulty-badge");
+    const activeStudentDisplayEl = document.getElementById("active-student-display");
+    const timerBoxEl = document.getElementById("timer-box");
+    const timerDisplayEl = document.getElementById("timer-display");
+    const progressBarEl = document.getElementById("progress-bar");
+    const questionTopicEl = document.getElementById("question-topic");
+    const questionTextEl = document.getElementById("question-text");
+    const optionsContainerEl = document.getElementById("options-container");
+    const autoAdvanceStatusEl = document.getElementById("auto-advance-status");
+    const nextQuestionBtnEl = document.getElementById("next-question-btn");
+
+    const resultStudentNameEl = document.getElementById("result-student-name");
+    const resultScoreEl = document.getElementById("result-score");
+    const resultPercentageEl = document.getElementById("result-percentage");
+    const submissionDotEl = document.getElementById("submission-dot");
+    const submissionTextEl = document.getElementById("submission-text");
+    const reviewStatsEl = document.getElementById("review-stats");
+    const reviewListEl = document.getElementById("review-list");
+
+    /**
+     * =========================================================================
+     * UTILITY & STORAGE FUNCTIONS
+     * =========================================================================
+     */
+
+    /**
+     * Normalizes student name for consistent single-attempt checking.
+     * Trims whitespace, collapses multiple spaces, and lowercases Latin chars.
+     */
+    function normalizeStudentName(name) {
+      return String(name || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLowerCase();
+    }
+
+    /**
+     * Fisher-Yates shuffle algorithm to randomize choice order on every run.
+     */
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * Reads completed attempts map from localStorage safely.
+     */
+    function getCompletedAttemptsMap() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ATTEMPTS);
+        return raw ? JSON.parse(raw) : {};
+      } catch (err) {
+        console.error("Failed to read attempts from localStorage:", err);
+        return {};
+      }
+    }
+
+    /**
+     * Saves a completed attempt record in localStorage and marks session lock.
+     */
+    function saveCompletedAttempt(record) {
+      try {
+        const map = getCompletedAttemptsMap();
+        map[record.normalizedName] = record;
+        localStorage.setItem(STORAGE_KEY_ATTEMPTS, JSON.stringify(map));
+
+        const sessionLock = getSessionLockMap();
+        sessionLock[record.normalizedName] = {
+          completedAt: record.completedAt,
+          score: record.score,
+          percentage: record.percentage
+        };
+        localStorage.setItem(STORAGE_KEY_SESSION_LOCK, JSON.stringify(sessionLock));
+      } catch (err) {
+        console.error("Failed to save attempt to localStorage:", err);
+      }
+    }
+
+    function getSessionLockMap() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SESSION_LOCK);
+        return raw ? JSON.parse(raw) : {};
+      } catch (err) {
+        return {};
+      }
+    }
+
+    /**
+     * Checks whether a given normalized student name has already completed the quiz.
+     */
+    function hasAlreadyAttempted(normalizedName) {
+      const attempts = getCompletedAttemptsMap();
+      const sessionLock = getSessionLockMap();
+      return Boolean(attempts[normalizedName] || sessionLock[normalizedName]);
+    }
+
+    /**
+     * Displays an inline message box on the landing page (no alert/confirm).
+     */
+    function showLandingMessage(text, type = "error") {
+      landingMessage.textContent = text;
+      landingMessage.classList.remove(
+        "hidden",
+        "bg-rose-500/15",
+        "border-rose-500/35",
+        "text-rose-200",
+        "bg-amber-500/15",
+        "border-amber-500/35",
+        "text-amber-200"
+      );
+
+      if (type === "error") {
+        landingMessage.classList.add("bg-rose-500/15", "border-rose-500/35", "text-rose-200");
+      } else {
+        landingMessage.classList.add("bg-amber-500/15", "border-amber-500/35", "text-amber-200");
+      }
+    }
+
+    function hideLandingMessage() {
+      landingMessage.classList.add("hidden");
+      landingMessage.textContent = "";
+    }
+
+    /**
+     * =========================================================================
+     * QUIZ FLOW & TIMER LOGIC
+     * =========================================================================
+     */
+
+    function clearAllTimers() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      if (state.advanceTimeout) {
+        clearTimeout(state.advanceTimeout);
+        state.advanceTimeout = null;
+      }
+    }
+
+    function startQuiz(rawName) {
+      const cleanName = rawName.trim().replace(/\s+/g, " ");
+      const normalized = normalizeStudentName(cleanName);
+
+      if (!cleanName) {
+        showLandingMessage("يرجى إدخال اسم الطالب قبل البدء.", "warning");
+        return;
+      }
+
+      if (hasAlreadyAttempted(normalized)) {
+        showLandingMessage(
+          `عذراً، لقد أتمّ الطالب "${cleanName}" محاولته الوحيدة في هذا الاختبار مسبقاً ولا يُسمح بإعادة المحاولة.`,
+          "error"
+        );
+        return;
+      }
+
+      hideLandingMessage();
+
+      // Prepare 30 questions with randomized option choices on every run
+      state.studentName = cleanName;
+      state.normalizedName = normalized;
+      state.questions = QUESTION_BANK.map((q) => ({
+        ...q,
+        shuffledOptions: shuffleArray(q.options)
+      }));
+      state.currentIndex = 0;
+      state.userAnswers = [];
+      state.isTransitioning = false;
+      state.completedAt = null;
+
+      landingScreen.classList.add("hidden");
+      resultsScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+
+      activeStudentDisplayEl.textContent = `الطالب: ${state.studentName}`;
+      renderQuestion(0);
+    }
+
+    function renderQuestion(index) {
+      clearAllTimers();
+      state.isTransitioning = false;
+
+      const q = state.questions[index];
+      const total = state.questions.length;
+      const diffInfo = DIFFICULTY_CONFIG[q.difficulty] || DIFFICULTY_CONFIG["متوسط"];
+
+      questionCounterEl.textContent = `السؤال ${index + 1} من ${total}`;
+      questionTopicEl.textContent = q.topic;
+      questionTextEl.textContent = q.question;
+
+      // Update difficulty badge
+      difficultyBadgeEl.textContent = q.difficulty;
+      difficultyBadgeEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full border ${diffInfo.badgeClass}`;
+
+      // Update progress bar
+      const progressPct = ((index + 1) / total) * 100;
+      progressBarEl.style.width = `${progressPct}%`;
+
+      // Reset status & next button
+      autoAdvanceStatusEl.textContent = "اختر إجابة واحدة للانتقال التلقائي أو انتظر انتهاء الوقت";
+      nextQuestionBtnEl.classList.add("hidden");
+
+      // Render shuffled options
+      optionsContainerEl.innerHTML = "";
+      const labels = ["أ", "ب", "ج", "د"];
+
+      q.shuffledOptions.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className =
+          "option-btn w-full text-right p-4 rounded-2xl bg-slate-900/85 border border-slate-700/80 text-slate-100 flex items-start gap-3.5 cursor-pointer";
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-sky-400 font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">
+            ${labels[idx] || idx + 1}
+          </span>
+          <span class="text-sm sm:text-base font-semibold leading-relaxed flex-1">${optText}</span>
+        `;
+        btn.addEventListener("click", () => handleSelectAnswer(optText, btn));
+        optionsContainerEl.appendChild(btn);
+      });
+
+      // Start countdown timer based on difficulty
+      state.timeLeft = diffInfo.seconds;
+      updateTimerDisplay();
+
+      state.timerInterval = setInterval(() => {
+        state.timeLeft -= 1;
+        updateTimerDisplay();
+
+        if (state.timeLeft <= 0) {
+          handleTimeExpired();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      timerDisplayEl.textContent = `${Math.max(0, state.timeLeft)}s`;
+
+      timerBoxEl.classList.remove("border-amber-500/60", "border-rose-500/80", "timer-urgent");
+      timerDisplayEl.classList.remove("text-white", "text-amber-300", "text-rose-400");
+
+      if (state.timeLeft <= 5) {
+        timerBoxEl.classList.add("border-rose-500/80", "timer-urgent");
+        timerDisplayEl.classList.add("text-rose-400");
+      } else if (state.timeLeft <= 10) {
+        timerBoxEl.classList.add("border-amber-500/60");
+        timerDisplayEl.classList.add("text-amber-300");
+      } else {
+        timerDisplayEl.classList.add("text-white");
+      }
+    }
+
+    function disableAllOptionButtons() {
+      const buttons = optionsContainerEl.querySelectorAll("button.option-btn");
+      buttons.forEach((b) => {
+        b.disabled = true;
+        b.classList.remove("cursor-pointer");
+        b.classList.add("opacity-75");
+      });
+    }
+
+    function handleSelectAnswer(selectedOption, clickedBtn) {
+      if (state.isTransitioning) return;
+      state.isTransitioning = true;
+      clearAllTimers();
+      disableAllOptionButtons();
+
+      const q = state.questions[state.currentIndex];
+      const isCorrect = selectedOption === q.correctAnswer;
+
+      // Visual feedback on selected option
+      clickedBtn.classList.remove("opacity-75", "border-slate-700/80");
+      if (isCorrect) {
+        clickedBtn.classList.add("border-emerald-400", "bg-emerald-500/15", "text-emerald-100");
+      } else {
+        clickedBtn.classList.add("border-rose-400", "bg-rose-500/15", "text-rose-100");
+      }
+
+      state.userAnswers.push({
+        questionIndex: state.currentIndex,
+        questionId: q.id,
+        topic: q.topic,
+        difficulty: q.difficulty,
+        question: q.question,
+        selectedOption,
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation,
+        isCorrect,
+        timedOut: false
+      });
+
+      autoAdvanceStatusEl.textContent = isCorrect
+        ? "تم تسجيل إجابتك الصحيحة."
+        : "تم تسجيل إجابتك.";
+
+      nextQuestionBtnEl.classList.remove("hidden");
+      nextQuestionBtnEl.textContent =
+        state.currentIndex === state.questions.length - 1 ? "إنهاء الاختبار" : "السؤال التالي";
+      nextQuestionBtnEl.onclick = () => advanceToNext();
+
+      state.advanceTimeout = setTimeout(() => {
+        advanceToNext();
+      }, 950);
+    }
+
+    function handleTimeExpired() {
+      if (state.isTransitioning) return;
+      state.isTransitioning = true;
+      clearAllTimers();
+      disableAllOptionButtons();
+
+      const q = state.questions[state.currentIndex];
+
+      state.userAnswers.push({
+        questionIndex: state.currentIndex,
+        questionId: q.id,
+        topic: q.topic,
+        difficulty: q.difficulty,
+        question: q.question,
+        selectedOption: null,
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation,
+        isCorrect: false,
+        timedOut: true
+      });
+
+      autoAdvanceStatusEl.textContent = "انتهى الوقت المحدد لهذا السؤال.";
+      nextQuestionBtnEl.classList.remove("hidden");
+      nextQuestionBtnEl.textContent =
+        state.currentIndex === state.questions.length - 1 ? "إنهاء الاختبار" : "السؤال التالي";
+      nextQuestionBtnEl.onclick = () => advanceToNext();
+
+      state.advanceTimeout = setTimeout(() => {
+        advanceToNext();
+      }, 1000);
+    }
+
+    function advanceToNext() {
+      clearAllTimers();
+      if (state.currentIndex + 1 < state.questions.length) {
+        state.currentIndex += 1;
+        renderQuestion(state.currentIndex);
+      } else {
+        finishQuiz();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * COMPLETION, SCORING, BACKGROUND SUBMISSION & REVIEW
+     * =========================================================================
+     */
+
+    function finishQuiz() {
+      clearAllTimers();
+
+      const totalQuestions = state.questions.length;
+      const score = state.userAnswers.filter((item) => item.isCorrect).length;
+      const percentage = Math.round((score / totalQuestions) * 10000) / 100; // Up to 2 decimal places
+      const completedAt = new Date().toISOString();
+      state.completedAt = completedAt;
+
+      const attemptRecord = {
+        studentName: state.studentName,
+        normalizedName: state.normalizedName,
+        score,
+        totalQuestions,
+        percentage,
+        completedAt,
+        answers: state.userAnswers
+      };
+
+      // Persist single-attempt lock immediately
+      saveCompletedAttempt(attemptRecord);
+
+      // Switch to Results Screen
+      quizScreen.classList.add("hidden");
+      landingScreen.classList.add("hidden");
+      resultsScreen.classList.remove("hidden");
+
+      resultStudentNameEl.textContent = `الطالب: ${state.studentName}`;
+      resultScoreEl.textContent = `${score} / ${totalQuestions}`;
+      resultPercentageEl.textContent = `${percentage}%`;
+
+      renderStudyReview(attemptRecord);
+      sendResultSilently(attemptRecord);
+    }
+
+    /**
+     * Sends results silently in the background via FormSubmit AJAX endpoint
+     * without displaying the recipient email address anywhere in the UI.
+     */
+    async function sendResultSilently(record) {
+      submissionDotEl.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+      submissionTextEl.textContent = "جاري تسجيل وإرسال النتيجة...";
+
+      const formattedBreakdown = record.answers
+        .map((ans, idx) => {
+          const statusLabel = ans.isCorrect
+            ? "صحيح"
+            : ans.timedOut
+            ? "انتهى الوقت (لم يُجب)"
+            : "خطأ";
+          const chosen = ans.selectedOption ? ans.selectedOption : "لم يتم الاختيار";
+          return `س${idx + 1} [${ans.difficulty}] - ${statusLabel}\nالسؤال: ${ans.question}\nإجابة الطالب: ${chosen}\nالإجابة الصحيحة: ${ans.correctAnswer}`;
+        })
+        .join("\n-----------------------------------\n");
+
+      const payload = {
+        _subject: `نتيجة اختبار Quiz - ${record.studentName} (${record.score}/${record.totalQuestions} - ${record.percentage}%)`,
+        _template: "box",
+        _captcha: "false",
+        student_name: record.studentName,
+        score: `${record.score} / ${record.totalQuestions}`,
+        percentage: `${record.percentage}%`,
+        timestamp: record.completedAt,
+        breakdown: formattedBreakdown
+      };
+
+      try {
+        const response = await fetch(FORMSUBMIT_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          submissionDotEl.className = "w-2 h-2 rounded-full bg-emerald-400";
+          submissionTextEl.textContent = "تم إرسال النتيجة بنجاح";
+        } else {
+          submissionDotEl.className = "w-2 h-2 rounded-full bg-amber-400";
+          submissionTextEl.textContent = "تم حفظ النتيجة محلياً";
+        }
+      } catch (err) {
+        console.error("Background submission error:", err);
+        submissionDotEl.className = "w-2 h-2 rounded-full bg-amber-400";
+        submissionTextEl.textContent = "تم حفظ النتيجة محلياً";
+      }
+    }
+
+    /**
+     * Renders every question with the student's chosen answer, the correct answer,
+     * and the detailed Arabic explanation for study review.
+     */
+    function renderStudyReview(record) {
+      const correctCount = record.answers.filter((a) => a.isCorrect).length;
+      const wrongCount = record.answers.length - correctCount;
+      reviewStatsEl.textContent = `صحيح: ${correctCount} | غير صحيح / منتهي الوقت: ${wrongCount}`;
+
+      reviewListEl.innerHTML = "";
+
+      record.answers.forEach((item, idx) => {
+        const card = document.createElement("article");
+        const borderClass = item.isCorrect
+          ? "border-emerald-500/30 bg-slate-900/75"
+          : "border-rose-500/30 bg-slate-900/75";
+
+        const statusBadge = item.isCorrect
+          ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">إجابة صحيحة</span>`
+          : item.timedOut
+          ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">انتهى الوقت</span>`
+          : `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">إجابة خاطئة</span>`;
+
+        const studentAnswerText = item.selectedOption
+          ? item.selectedOption
+          : "لم يتم اختيار إجابة (انتهى الوقت)";
+
+        card.className = `rounded-2xl border p-4 sm:p-5 space-y-3 ${borderClass}`;
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-sky-400">سؤال ${idx + 1}</span>
+              <span class="text-xs text-slate-400">• ${item.difficulty}</span>
+              <span class="text-xs text-slate-400 hidden sm:inline">• ${item.topic}</span>
+            </div>
+            ${statusBadge}
+          </div>
+
+          <h4 class="text-base sm:text-lg font-bold text-white leading-relaxed">${item.question}</h4>
+
+          <div class="grid grid-cols-1 gap-2 text-sm">
+            <div class="p-3 rounded-xl border ${
+              item.isCorrect
+                ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-200"
+                : "bg-rose-500/10 border-rose-500/25 text-rose-200"
+            }">
+              <span class="font-bold">إجابتك: </span>
+              <span>${studentAnswerText}</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-100">
+              <span class="font-bold text-sky-300">الإجابة الصحيحة: </span>
+              <span>${item.correctAnswer}</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/70 text-slate-200 leading-relaxed">
+              <span class="font-bold text-amber-300">الشرح: </span>
+              <span>${item.explanation}</span>
+            </div>
+          </div>
+        `;
+
+        reviewListEl.appendChild(card);
+      });
+    }
+
+    /**
+     * =========================================================================
+     * EVENT LISTENERS
+     * =========================================================================
+     */
+    startForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      startQuiz(studentNameInput.value);
+    });
+
+    studentNameInput.addEventListener("input", () => {
+      if (!landingMessage.classList.contains("hidden")) {
+        hideLandingMessage();
+      }
+    });
+  </script>
+</body>
+</html>
