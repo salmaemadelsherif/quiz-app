@@ -244,11 +244,11 @@
         <div class="grid grid-cols-2 gap-3 sm:gap-4 max-w-md mx-auto pt-2">
           <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
             <div class="text-xs text-slate-400 mb-1">الدرجة</div>
-            <div id="result-score" class="text-2xl sm:text-3xl font-extrabold text-sky-400">0 / 30</div>
+            <div id="result-score" dir="ltr" class="text-2xl sm:text-3xl font-extrabold text-sky-400">0 / 30</div>
           </div>
           <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
             <div class="text-xs text-slate-400 mb-1">النسبة المئوية</div>
-            <div id="result-percentage" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0%</div>
+            <div id="result-percentage" dir="ltr" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0%</div>
           </div>
         </div>
 
@@ -289,8 +289,33 @@
       <!-- Complete Study Review Section -->
       <div class="glass-card rounded-3xl p-4 sm:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
-          <h3 class="text-xl sm:text-2xl font-extrabold text-white">مراجعة الأسئلة</h3>
-          <span id="review-stats" class="text-xs sm:text-sm font-semibold text-slate-400"></span>
+          <div class="space-y-1">
+            <h3 class="text-xl sm:text-2xl font-extrabold text-white">مراجعة الأسئلة</h3>
+            <span id="review-stats" class="block text-xs sm:text-sm font-semibold text-slate-400"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="filter-all-btn"
+              class="px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold transition cursor-pointer"
+            >
+              الكل
+            </button>
+            <button
+              type="button"
+              id="filter-wrong-btn"
+              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
+            >
+              الأسئلة الغلط فقط
+            </button>
+            <button
+              type="button"
+              id="filter-correct-btn"
+              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition cursor-pointer"
+            >
+              الأسئلة الصح فقط
+            </button>
+          </div>
         </div>
 
         <div id="review-list" class="space-y-4"></div>
@@ -794,6 +819,11 @@
     const submitConfirmTextEl = document.getElementById("submit-confirm-text");
     const confirmSubmitYesBtnEl = document.getElementById("confirm-submit-yes-btn");
     const confirmSubmitNoBtnEl = document.getElementById("confirm-submit-no-btn");
+    const resultStudentNameEl = document.getElementById("result-student-name");
+    const resultDurationEl = document.getElementById("result-duration");
+    const resultScoreEl = document.getElementById("result-score");
+    const resultPercentageEl = document.getElementById("result-percentage");
+    const submissionDotEl = document.getElementById("submission-dot");
     const submissionTextEl = document.getElementById("submission-text");
     const retrySendBtnEl = document.getElementById("retry-send-btn");
     const copySummaryBtnEl = document.getElementById("copy-summary-btn");
@@ -801,10 +831,13 @@
     const summaryActionFeedbackEl = document.getElementById("summary-action-feedback");
     const reviewStatsEl = document.getElementById("review-stats");
     const reviewListEl = document.getElementById("review-list");
-
+    const filterAllBtnEl = document.getElementById("filter-all-btn");
+    const filterWrongBtnEl = document.getElementById("filter-wrong-btn");
+    const filterCorrectBtnEl = document.getElementById("filter-correct-btn");
+    let activeReviewFilter = "all";
     /**
      * =========================================================================
-     * UTILITY, SHUFFLE & STORAGE FUNCTIONS
+     * APPLICATION STATE & HELPERS
      * =========================================================================
      */
 
@@ -813,6 +846,13 @@
         .trim()
         .replace(/\s+/g, " ")
         .toLowerCase();
+    }
+
+    function normalizeComparableText(text) {
+      return String(text || "")
+        .replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
     }
 
     function buildAttemptKey(name, email) {
@@ -1128,11 +1168,12 @@
       finishQuiz(false);
     });
 
-    /**
-     * =========================================================================
-     * SCORING, COMPLETION, FORMSUBMIT DELIVERY & REVIEW
-     * =========================================================================
-     */
+    function normalizeAnswerText(val) {
+      return String(val || "")
+        .replace(/[\u200E\u200F\u202A-\u202E]/g, "")
+        .trim()
+        .replace(/\s+/g, " ");
+    }
 
     function finishQuiz(autoSubmittedByTimer = false) {
       if (state.isSubmitted) return;
@@ -1142,7 +1183,9 @@
       const totalQuestions = state.questions.length;
       const answers = state.questions.map((q, idx) => {
         const selectedOption = state.selectedByQuestionId[q.id] || null;
-        const isCorrect = selectedOption !== null && selectedOption === q.correctAnswer;
+        const isCorrect =
+          selectedOption !== null &&
+          normalizeAnswerText(selectedOption) === normalizeAnswerText(q.correctAnswer);
         return {
           questionIndex: idx,
           questionId: q.id,
@@ -1158,7 +1201,7 @@
       });
 
       const score = answers.filter((item) => item.isCorrect).length;
-      const percentage = Math.round((score / totalQuestions) * 10000) / 100;
+      const percentage = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
       const completedAt = new Date().toISOString();
       const timeTakenSeconds = Math.min(
         TOTAL_EXAM_SECONDS,
@@ -1187,13 +1230,14 @@
       landingScreen.classList.add("hidden");
       resultsScreen.classList.remove("hidden");
 
-      resultStudentNameEl.textContent = `الطالب: ${state.studentName}`;
+      resultStudentNameEl.textContent = `الطالب: ${state.studentName} • ${state.studentEmail}`;
       resultDurationEl.textContent = autoSubmittedByTimer
         ? `تم التسليم تلقائياً عند انتهاء الوقت (45:00) • المستغرق: ${attemptRecord.timeTakenLabel}`
         : `الوقت المستغرق: ${attemptRecord.timeTakenLabel} من أصل 45:00 دقيقة`;
       resultScoreEl.textContent = `${score} / ${totalQuestions}`;
       resultPercentageEl.textContent = `${percentage}%`;
 
+      activeReviewFilter = "all";
       renderStudyReview(attemptRecord);
       sendResultToFormSubmit(attemptRecord);
     }
@@ -1226,6 +1270,30 @@
     /**
      * Sends full quiz results via FormSubmit AJAX endpoint.
      */
+    async function postPayloadToFormSubmit(payloadObj) {
+      const formBody = new URLSearchParams();
+      Object.entries(payloadObj).forEach(([key, val]) => {
+        formBody.append(key, String(val ?? ""));
+      });
+
+      const response = await fetch(FORMSUBMIT_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+          "Accept": "application/json"
+        },
+        body: formBody.toString()
+      });
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (_) {
+        data = null;
+      }
+      return { ok: response.ok, status: response.status, data };
+    }
+
     async function sendResultToFormSubmit(record) {
       retrySendBtnEl.classList.add("hidden");
       submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0";
@@ -1239,7 +1307,7 @@
         })
         .join("\n");
 
-      const payload = {
+      const basePayload = {
         _subject: `نتيجة اختبار Quiz - ${record.studentName} (${record.score}/${record.totalQuestions} - ${record.percentage}%)`,
         _template: "table",
         _captcha: "false",
@@ -1254,39 +1322,28 @@
       };
 
       try {
-        const response = await fetch(FORMSUBMIT_ENDPOINT, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json"
-          },
-          body: JSON.stringify(payload)
-        });
-
-        let data = null;
-        try {
-          data = await response.json();
-        } catch (_) {
-          data = null;
-        }
-
+        const result = await postPayloadToFormSubmit(basePayload);
+        const data = result.data;
         const msgLower = String((data && data.message) || "").toLowerCase();
 
-        if (response.ok && (data && (data.success === true || data.success === "true" || !msgLower.includes("activate")))) {
-          if (msgLower.includes("activate") || msgLower.includes("confirm")) {
-            submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0";
-            submissionTextEl.textContent =
-              "تم إرسال طلب التفعيل: يرجى فتح البريد الوارد وتأكيد تفعيل FormSubmit لبدء استقبال النتائج.";
-            retrySendBtnEl.classList.remove("hidden");
-          } else {
-            submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0";
-            submissionTextEl.textContent = "تم إرسال النتيجة بنجاح إلى البريد الإلكتروني.";
-          }
-        } else if (msgLower.includes("activate") || msgLower.includes("confirm")) {
+        if (msgLower.includes("activate") || msgLower.includes("confirm")) {
           submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0";
           submissionTextEl.textContent =
-            "بانتظار تفعيل FormSubmit من البريد الإلكتروني لأول مرة؛ يمكنك أيضاً نسخ أو تحميل ملخص النتيجة بالأسفل.";
+            "تم إرسال طلب التفعيل إلى البريد: افتح صندوق الوارد (أو الرسائل غير المرغوب فيها) واضغط على رابط تفعيل FormSubmit لبدء استقبال النتائج.";
           retrySendBtnEl.classList.remove("hidden");
+        } else if (result.ok) {
+          if (record.studentEmail && record.studentEmail.toLowerCase() !== "salmaelsherif875@gmail.com") {
+            try {
+              await postPayloadToFormSubmit({
+                ...basePayload,
+                _cc: record.studentEmail
+              });
+            } catch (_) {
+              // Secondary copy attempt is best-effort
+            }
+          }
+          submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0";
+          submissionTextEl.textContent = `تم إرسال النتيجة بنجاح (${record.score}/${record.totalQuestions} - ${record.percentage}%).`;
         } else {
           submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0";
           submissionTextEl.textContent =
@@ -1302,24 +1359,55 @@
       }
     }
 
+    function updateReviewFilterButtons() {
+      const activeCls = "px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold transition cursor-pointer";
+      const allIdleCls = "px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer";
+      const wrongIdleCls = "px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer";
+      const correctIdleCls = "px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition cursor-pointer";
+
+      filterAllBtnEl.className = activeReviewFilter === "all" ? activeCls : allIdleCls;
+      filterWrongBtnEl.className = activeReviewFilter === "wrong" ? activeCls : wrongIdleCls;
+      filterCorrectBtnEl.className = activeReviewFilter === "correct" ? activeCls : correctIdleCls;
+    }
+
     function renderStudyReview(record) {
       const correctCount = record.answers.filter((a) => a.isCorrect).length;
       const wrongOrUnanswered = record.answers.length - correctCount;
-      reviewStatsEl.textContent = `صحيح: ${correctCount} | غير صحيح / لم يُجب: ${wrongOrUnanswered}`;
+      reviewStatsEl.textContent = `إجمالي الصح: ${correctCount} • إجمالي الغلط / لم يُجب: ${wrongOrUnanswered}`;
+      updateReviewFilterButtons();
+
+      const filteredItems = record.answers
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => {
+          if (activeReviewFilter === "wrong") return !item.isCorrect;
+          if (activeReviewFilter === "correct") return item.isCorrect;
+          return true;
+        });
 
       reviewListEl.innerHTML = "";
 
-      record.answers.forEach((item, idx) => {
+      if (filteredItems.length === 0) {
+        const emptyBox = document.createElement("div");
+        emptyBox.className = "p-6 rounded-2xl bg-slate-900/80 border border-slate-800 text-center text-sm font-semibold text-slate-300";
+        emptyBox.textContent =
+          activeReviewFilter === "wrong"
+            ? "ممتاز! لا توجد أسئلة غلط أو لم يُجب عليها في هذا الاختبار."
+            : "لا توجد أسئلة صحيحة معروضة حالياً.";
+        reviewListEl.appendChild(emptyBox);
+        return;
+      }
+
+      filteredItems.forEach(({ item, idx }) => {
         const card = document.createElement("article");
         const borderClass = item.isCorrect
           ? "border-emerald-500/30 bg-slate-900/75"
           : "border-rose-500/30 bg-slate-900/75";
 
         const statusBadge = item.isCorrect
-          ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">إجابة صحيحة</span>`
+          ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">إجابة صحيحة ✓</span>`
           : item.unanswered
           ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">لم يُجب</span>`
-          : `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">إجابة خاطئة</span>`;
+          : `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">إجابة غلط ✕</span>`;
 
         const studentAnswerText = item.selectedOption || "لم يتم اختيار إجابة";
 
@@ -1354,6 +1442,180 @@
             <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/70 text-slate-200 leading-relaxed">
               <span class="font-bold text-amber-300">الشرح: </span>
               <span class="break-words">${item.explanation}</span>
+            </div>
+          </div>
+        `;
+
+        reviewListEl.appendChild(card);
+      });
+    }
+
+    filterAllBtnEl.addEventListener("click", () => {
+      activeReviewFilter = "all";
+      if (state.lastAttemptRecord) renderStudyReview(state.lastAttemptRecord);
+    });
+
+    filterWrongBtnEl.addEventListener("click", () => {
+      activeReviewFilter = "wrong";
+      if (state.lastAttemptRecord) renderStudyReview(state.lastAttemptRecord);
+    });
+
+    filterCorrectBtnEl.addEventListener("click", () => {
+      activeReviewFilter = "correct";
+      if (state.lastAttemptRecord) renderStudyReview(state.lastAttemptRecord);
+    });
+
+    async function sendSingleFormSubmitEmail(endpointUrl, payloadObj) {
+      const formBody = new URLSearchParams();
+      Object.entries(payloadObj).forEach(([key, val]) => {
+        formBody.append(key, String(val ?? ""));
+      });
+
+      const response = await fetch(endpointUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+          "Accept": "application/json"
+        },
+        body: formBody.toString()
+      });
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (_) {
+        data = null;
+      }
+
+      return { ok: response.ok, data };
+    }
+
+    async function sendResultToFormSubmit(record) {
+      retrySendBtnEl.classList.add("hidden");
+      submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0";
+      submissionTextEl.textContent = "جاري إرسال النتيجة إلى البريد الإلكتروني...";
+
+      const detailedRowsText = record.answers
+        .map((ans, idx) => {
+          const statusLabel = ans.isCorrect ? "صحيح" : ans.unanswered ? "لم يُجب" : "خطأ";
+          const chosen = ans.selectedOption ? ans.selectedOption : "لم يتم الاختيار";
+          return `س${idx + 1} [${statusLabel}] | ${ans.question} | إجابة الطالب: ${chosen} | الصحيحة: ${ans.correctAnswer}`;
+        })
+        .join("\n");
+
+      const basePayload = {
+        _subject: `نتيجة اختبار Quiz - ${record.studentName} (${record.score}/${record.totalQuestions} - ${record.percentage}%)`,
+        _template: "table",
+        _captcha: "false",
+        _replyto: record.studentEmail,
+        student_name: record.studentName,
+        student_email: record.studentEmail,
+        score: `${record.score} / ${record.totalQuestions}`,
+        percentage: `${record.percentage}%`,
+        duration: record.timeTakenLabel,
+        submission_type: record.autoSubmittedByTimer ? "تسليم تلقائي بانتهاء الوقت" : "تسليم يدوي",
+        completed_at: record.completedAt,
+        answers_breakdown: detailedRowsText
+      };
+
+      const studentCleanEmail = String(record.studentEmail || "").trim().toLowerCase();
+      const endpointsToSend = [FORMSUBMIT_ENDPOINT];
+      if (studentCleanEmail && studentCleanEmail !== "salmaelsherif875@gmail.com") {
+        endpointsToSend.push(`https://formsubmit.co/ajax/${encodeURIComponent(studentCleanEmail)}`);
+      }
+
+      try {
+        const results = await Promise.allSettled(
+          endpointsToSend.map((ep) => sendSingleFormSubmitEmail(ep, basePayload))
+        );
+
+        const primaryRes = results[0] && results[0].status === "fulfilled" ? results[0].value : null;
+        const anySucceeded = results.some(
+          (r) => r.status === "fulfilled" && r.value && r.value.ok
+        );
+
+        const primaryMsg = String((primaryRes && primaryRes.data && primaryRes.data.message) || "").toLowerCase();
+        const needsActivation =
+          primaryMsg.includes("activate") || primaryMsg.includes("confirm");
+
+        if (anySucceeded && !needsActivation) {
+          submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0";
+          submissionTextEl.textContent = "تم إرسال النتيجة بنجاح إلى البريد الإلكتروني.";
+        } else if (needsActivation) {
+          submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0";
+          submissionTextEl.textContent =
+            "تم إرسال طلب التفعيل من FormSubmit: افتح البريد الوارد واضغط Activate لتفعيل الإرسال التلقائي، أو استخدم النسخ/التحميل بالأسفل.";
+          retrySendBtnEl.classList.remove("hidden");
+        } else {
+          submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0";
+          submissionTextEl.textContent =
+            "تعذر إرسال النتيجة تلقائياً الآن؛ اضغط إعادة المحاولة أو انسخ/حمّل ملخص النتيجة.";
+          retrySendBtnEl.classList.remove("hidden");
+        }
+      } catch (err) {
+        console.error("FormSubmit submission error:", err);
+        submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0";
+        submissionTextEl.textContent =
+          "حدث خطأ في الاتصال أثناء الإرسال؛ اضغط إعادة المحاولة أو انسخ/حمّل ملخص النتيجة.";
+        retrySendBtnEl.classList.remove("hidden");
+      }
+    }
+
+    function renderStudyReview(record) {
+      const safeAnswers = Array.isArray(record && record.answers) ? record.answers : [];
+      const correctCount = safeAnswers.filter((a) => Boolean(a && a.isCorrect)).length;
+      const wrongOrUnanswered = safeAnswers.length - correctCount;
+      reviewStatsEl.textContent = `صحيح: ${correctCount} | غلط / لم يُجب: ${wrongOrUnanswered}`;
+
+      reviewListEl.innerHTML = "";
+
+      safeAnswers.forEach((item, idx) => {
+        const isCorrect = Boolean(item.isCorrect);
+        const isUnanswered = Boolean(item.unanswered);
+        const card = document.createElement("article");
+        const borderClass = isCorrect
+          ? "border-emerald-500/35 bg-slate-900/85"
+          : "border-rose-500/35 bg-slate-900/85";
+
+        const statusBadge = isCorrect
+          ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">إجابة صحيحة ✓</span>`
+          : isUnanswered
+          ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/35">لم يُجب</span>`
+          : `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35">إجابة غلط ✕</span>`;
+
+        const studentAnswerText = item.selectedOption ? item.selectedOption : "لم يتم اختيار إجابة";
+
+        card.className = `rounded-2xl border p-4 sm:p-5 space-y-3 ${borderClass}`;
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-extrabold text-sky-400">سؤال ${idx + 1}</span>
+              <span class="text-xs text-slate-400">• ${item.difficulty || ""}</span>
+              <span class="text-xs text-slate-400 hidden sm:inline">• ${item.topic || ""}</span>
+            </div>
+            ${statusBadge}
+          </div>
+
+          <h4 class="text-base sm:text-lg font-bold text-white leading-relaxed break-words">${item.question}</h4>
+
+          <div class="grid grid-cols-1 gap-2 text-sm">
+            <div class="p-3 rounded-xl border ${
+              isCorrect
+                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
+                : "bg-rose-500/10 border-rose-500/30 text-rose-200"
+            }">
+              <span class="font-bold">إجابتك: </span>
+              <span class="break-words">${studentAnswerText}</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-100">
+              <span class="font-bold text-sky-300">الإجابة الصحيحة: </span>
+              <span class="break-words">${item.correctAnswer}</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-800/85 border border-slate-700/70 text-slate-200 leading-relaxed">
+              <span class="font-bold text-amber-300">الشرح: </span>
+              <span class="break-words">${item.explanation || ""}</span>
             </div>
           </div>
         `;
