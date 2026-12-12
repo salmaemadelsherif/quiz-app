@@ -175,30 +175,30 @@
           <span>اختر إجابتك ويمكنك تعديلها أو التنقل قبل التسليم</span>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2.5">
             <button
               type="button"
               id="prev-question-btn"
-              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600/80 font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              السابق
+              ← السابق
             </button>
             <button
               type="button"
               id="next-question-btn"
-              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-400/50 font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              التالي
+              التالي →
             </button>
           </div>
 
           <button
             type="button"
             id="submit-quiz-btn"
-            class="px-5 py-2.5 rounded-xl bg-gradient-to-l from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-sky-950/50 transition cursor-pointer"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-l from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md shadow-emerald-950/60 transition cursor-pointer"
           >
-            تسليم الاختبار
+            ✓ تسليم الاختبار
           </button>
         </div>
 
@@ -935,6 +935,43 @@
         clearInterval(state.totalTimerInterval);
         state.totalTimerInterval = null;
       }
+    }
+
+    function updateTotalTimerUI() {
+      if (totalTimerDisplayEl) {
+        totalTimerDisplayEl.textContent = formatMMSS(state.totalTimeLeft);
+      }
+      if (!timerBoxEl || !totalTimerDisplayEl) return;
+
+      timerBoxEl.classList.remove("border-amber-500/60", "border-rose-500/80", "timer-urgent");
+      totalTimerDisplayEl.classList.remove("text-white", "text-amber-300", "text-rose-400");
+
+      if (state.totalTimeLeft <= 120) {
+        timerBoxEl.classList.add("border-rose-500/80", "timer-urgent");
+        totalTimerDisplayEl.classList.add("text-rose-400");
+      } else if (state.totalTimeLeft <= 300) {
+        timerBoxEl.classList.add("border-amber-500/60");
+        totalTimerDisplayEl.classList.add("text-amber-300");
+      } else {
+        totalTimerDisplayEl.classList.add("text-white");
+      }
+    }
+
+    function startTotalExamTimer() {
+      clearTimers();
+      state.totalTimeLeft = TOTAL_EXAM_SECONDS;
+      state.elapsedSeconds = 0;
+      updateTotalTimerUI();
+
+      state.totalTimerInterval = setInterval(() => {
+        state.totalTimeLeft = Math.max(0, state.totalTimeLeft - 1);
+        state.elapsedSeconds += 1;
+        updateTotalTimerUI();
+
+        if (state.totalTimeLeft <= 0) {
+          finishQuiz(true);
+        }
+      }, 1000);
     }
 
     function hideSubmitConfirm() {
