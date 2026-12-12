@@ -6,7 +6,7 @@
   <title>Quiz</title>
   <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Load Cairo & Tajawal Arabic Fonts + Inter fallback -->
+  <!-- Load Cairo Arabic Font + Inter fallback -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -32,7 +32,7 @@
   </script>
 
   <style>
-    /* Custom subtle animations and scrollbar styling for dark mode */
+    /* Dark mode base & mobile-friendly overflow protection */
     body {
       background-color: #090d16;
       color: #f8fafc;
@@ -41,7 +41,7 @@
     }
 
     .glass-card {
-      background: linear-gradient(145deg, rgba(17, 24, 39, 0.92), rgba(15, 23, 42, 0.88));
+      background: linear-gradient(145deg, rgba(17, 24, 39, 0.94), rgba(15, 23, 42, 0.90));
       backdrop-filter: blur(14px);
       border: 1px solid rgba(148, 163, 184, 0.14);
       box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65);
@@ -52,8 +52,8 @@
     }
 
     .option-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      border-color: rgba(56, 189, 248, 0.6);
+      transform: translateY(-1px);
+      border-color: rgba(56, 189, 248, 0.65);
       background-color: rgba(30, 41, 59, 0.95);
     }
 
@@ -77,14 +77,17 @@
   <main id="app" class="w-full max-w-3xl mx-auto">
 
     <!-- ==================== SCREEN 1: LANDING PAGE ==================== -->
-    <section id="landing-screen" class="glass-card rounded-3xl p-7 sm:p-12 text-center space-y-7">
-      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-400/25 text-sky-400 mx-auto">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <section id="landing-screen" class="glass-card rounded-3xl p-5 sm:p-11 text-center space-y-6">
+      <div class="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-sky-500/10 border border-sky-400/25 text-sky-400 mx-auto">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 sm:w-8 sm:h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       </div>
 
-      <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">Quiz</h1>
+      <div class="space-y-2">
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">Quiz</h1>
+        <p class="text-xs sm:text-sm text-slate-400">30 سؤالاً • الوقت الكلي: 45:00 دقيقة • محاولة واحدة لكل اسم</p>
+      </div>
 
       <form id="start-form" class="max-w-md mx-auto space-y-4">
         <div class="text-right">
@@ -105,34 +108,34 @@
         <button
           type="submit"
           id="start-btn"
-          class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-l from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-lg shadow-lg shadow-sky-900/40 transition transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+          class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-l from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-base sm:text-lg shadow-lg shadow-sky-900/40 transition transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
         >
           ابدأ الاختبار
         </button>
       </form>
 
-      <!-- Blocked / Message Box (only shown when needed, e.g., duplicate attempt or empty name) -->
+      <!-- Blocked / Message Box -->
       <div id="landing-message" class="hidden max-w-md mx-auto p-4 rounded-2xl border text-sm font-semibold leading-relaxed"></div>
     </section>
 
     <!-- ==================== SCREEN 2: ACTIVE QUIZ ==================== -->
-    <section id="quiz-screen" class="hidden glass-card rounded-3xl p-5 sm:p-8 space-y-6">
-      <!-- Top Bar: Progress, Student Name, Difficulty Badge & Live Timer -->
+    <section id="quiz-screen" class="hidden glass-card rounded-3xl p-4 sm:p-8 space-y-5">
+      <!-- Top Bar: Question Progress, Student Name & Single 45:00 Total Timer -->
       <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
-            <span id="question-counter" class="text-sm font-bold text-sky-400">السؤال 1 من 30</span>
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="question-counter" class="text-sm sm:text-base font-bold text-sky-400">السؤال 1 من 30</span>
             <span id="difficulty-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full border">سهل</span>
           </div>
-          <p id="active-student-display" class="text-xs text-slate-400"></p>
+          <p id="active-student-display" class="text-xs sm:text-sm text-slate-400 truncate"></p>
         </div>
 
-        <!-- Countdown Timer Box -->
-        <div id="timer-box" class="flex items-center gap-2 px-4 py-2 rounded-2xl bg-slate-900 border border-slate-700/80">
+        <!-- Total Countdown Timer Box (45:00) -->
+        <div id="timer-box" class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-900 border border-slate-700/80 shrink-0" title="الوقت الكلي المتبقي للاختبار">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-sky-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span id="timer-display" class="text-lg font-extrabold tabular-nums text-white">25s</span>
+          <span id="total-timer-display" class="text-base sm:text-lg font-extrabold tabular-nums text-white" dir="ltr">45:00</span>
         </div>
       </div>
 
@@ -143,32 +146,41 @@
 
       <!-- Question Text -->
       <div class="space-y-2 pt-1">
-        <span id="question-topic" class="inline-block text-xs font-semibold text-slate-400 bg-slate-800/80 px-3 py-1 rounded-xl"></span>
-        <h2 id="question-text" class="text-lg sm:text-xl font-bold text-white leading-relaxed"></h2>
+        <span id="question-topic" class="inline-block text-xs font-semibold text-slate-300 bg-slate-800/90 border border-slate-700/60 px-3 py-1 rounded-xl"></span>
+        <h2 id="question-text" class="text-base sm:text-xl font-bold text-white leading-relaxed break-words"></h2>
       </div>
 
       <!-- Options List -->
       <div id="options-container" class="grid grid-cols-1 gap-3"></div>
 
-      <!-- Bottom Status / Action Bar -->
-      <div class="flex items-center justify-between pt-3 border-t border-slate-800/80">
-        <span id="auto-advance-status" class="text-xs text-slate-400">اختر إجابة واحدة للانتقال التلقائي أو انتظر انتهاء الوقت</span>
-        <button
-          type="button"
-          id="next-question-btn"
-          class="hidden px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer"
-        >
-          التالي
-        </button>
+      <!-- Bottom Status / Navigation Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/80">
+        <span id="auto-advance-status" class="text-xs sm:text-sm text-slate-400">اختر إجابة للانتقال التلقائي أو استخدم أزرار التنقل</span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="prev-question-btn"
+            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            السابق
+          </button>
+          <button
+            type="button"
+            id="next-question-btn"
+            class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer"
+          >
+            التالي
+          </button>
+        </div>
       </div>
     </section>
 
     <!-- ==================== SCREEN 3: RESULTS & STUDY REVIEW ==================== -->
     <section id="results-screen" class="hidden space-y-6">
       <!-- Score Summary Card -->
-      <div class="glass-card rounded-3xl p-6 sm:p-9 text-center space-y-5">
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-400 mx-auto">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <div class="glass-card rounded-3xl p-5 sm:p-9 text-center space-y-5">
+        <div class="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-400 mx-auto">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 sm:w-8 sm:h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
           </svg>
         </div>
@@ -176,9 +188,10 @@
         <div class="space-y-1">
           <h2 class="text-2xl sm:text-3xl font-extrabold text-white">نتيجة الاختبار</h2>
           <p id="result-student-name" class="text-sm sm:text-base text-slate-300 font-semibold"></p>
+          <p id="result-duration" class="text-xs sm:text-sm text-slate-400"></p>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 max-w-md mx-auto pt-2">
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 max-w-md mx-auto pt-2">
           <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
             <div class="text-xs text-slate-400 mb-1">الدرجة</div>
             <div id="result-score" class="text-2xl sm:text-3xl font-extrabold text-sky-400">0 / 30</div>
@@ -189,16 +202,43 @@
           </div>
         </div>
 
-        <!-- Background Submission Status Indicator -->
-        <div id="submission-status" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/70">
-          <span id="submission-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          <span id="submission-text">جاري إرسال النتيجة...</span>
+        <!-- Submission Status Indicator + Retry Send Button -->
+        <div class="space-y-2.5 max-w-lg mx-auto">
+          <div id="submission-status" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/70 leading-relaxed">
+            <span id="submission-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span id="submission-text">جاري إرسال النتيجة...</span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
+              id="retry-send-btn"
+              class="hidden px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/30 text-xs font-bold transition cursor-pointer"
+            >
+              إعادة محاولة الإرسال
+            </button>
+            <button
+              type="button"
+              id="copy-summary-btn"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer"
+            >
+              نسخ ملخص النتيجة
+            </button>
+            <button
+              type="button"
+              id="download-summary-btn"
+              class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/30 text-xs font-bold transition cursor-pointer"
+            >
+              تحميل ملف النتيجة (.txt)
+            </button>
+          </div>
+          <p id="summary-action-feedback" class="hidden text-xs font-semibold text-emerald-300"></p>
         </div>
       </div>
 
       <!-- Complete Study Review Section -->
-      <div class="glass-card rounded-3xl p-5 sm:p-8 space-y-5">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div class="glass-card rounded-3xl p-4 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
           <h3 class="text-xl sm:text-2xl font-extrabold text-white">مراجعة الأسئلة</h3>
           <span id="review-stats" class="text-xs sm:text-sm font-semibold text-slate-400"></span>
         </div>
@@ -216,31 +256,20 @@
      * =========================================================================
      */
     const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/salmaelsherif875@gmail.com";
+    const TOTAL_EXAM_SECONDS = 45 * 60; // 45 minutes (2700 seconds) for the entire quiz
     const STORAGE_KEY_ATTEMPTS = "ict_quiz_completed_attempts_v1";
     const STORAGE_KEY_SESSION_LOCK = "ict_quiz_session_completed_v1";
 
-    const DIFFICULTY_CONFIG = {
-      "سهل": { seconds: 25, badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
-      "متوسط": { seconds: 40, badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
-      "صعب": { seconds: 60, badgeClass: "bg-rose-500/15 text-rose-300 border-rose-500/30" }
+    const DIFFICULTY_BADGE_CLASSES = {
+      "سهل": "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+      "متوسط": "bg-amber-500/15 text-amber-300 border-amber-500/30",
+      "صعب": "bg-rose-500/15 text-rose-300 border-rose-500/30"
     };
 
     /**
      * =========================================================================
      * QUESTION BANK (30 QUESTIONS STRICTLY FROM PAGES 7–50 AND 61–77)
      * =========================================================================
-     * Units 1-4 (pp. 7-50): Data/Information/Knowledge, Media & Media Literacy,
-     * Information Ethics/Geotagging/Cybercrime, Personal Data/Privacy/Image/Publicity,
-     * Intellectual Property (Patents, Utility Models, Industrial Designs, Trademarks,
-     * Copyrights, Creative Commons), Information Security (CIA, Malware, Auth, 2FA,
-     * Phishing, Social Engineering, Encryption, Symmetric/Asymmetric, Digital Signature,
-     * SSL/TLS), Information Society (Society 5.0, Big Data, AI, ML, IoT, VR, AR,
-     * Technostress, Digital Divide).
-     *
-     * Unit 6 Lessons 1-6 (pp. 61-77): Analog vs Digital & A-D/D-A, Bits/Bytes/KB/MB/GB/TB/
-     * Binary-Decimal, Hexadecimal & conversions, Character Encoding/ASCII/Unicode/UTF-8/
-     * Encoding/Decoding/Character Corruption/Font, Binary Addition & Subtraction,
-     * Complements (One's & Two's Complement & Subtraction by complements).
      */
     const QUESTION_BANK = [
       {
@@ -673,14 +702,15 @@
     let state = {
       studentName: "",
       normalizedName: "",
-      questions: [],        // Shuffled options per question for this run
+      questions: [],            // Each question has its own shuffledOptions array per attempt
       currentIndex: 0,
-      userAnswers: [],      // Stores { questionId, selectedOption, isCorrect, timedOut }
-      timeLeft: 0,
-      timerInterval: null,
-      advanceTimeout: null,
-      isTransitioning: false,
-      completedAt: null
+      selectedByQuestionId: {}, // Map of questionId -> selectedOption string
+      totalTimeLeft: TOTAL_EXAM_SECONDS,
+      elapsedSeconds: 0,
+      totalTimerInterval: null,
+      autoAdvanceTimeout: null,
+      isSubmitted: false,
+      lastAttemptRecord: null
     };
 
     /**
@@ -700,32 +730,34 @@
     const difficultyBadgeEl = document.getElementById("difficulty-badge");
     const activeStudentDisplayEl = document.getElementById("active-student-display");
     const timerBoxEl = document.getElementById("timer-box");
-    const timerDisplayEl = document.getElementById("timer-display");
+    const totalTimerDisplayEl = document.getElementById("total-timer-display");
     const progressBarEl = document.getElementById("progress-bar");
     const questionTopicEl = document.getElementById("question-topic");
     const questionTextEl = document.getElementById("question-text");
     const optionsContainerEl = document.getElementById("options-container");
     const autoAdvanceStatusEl = document.getElementById("auto-advance-status");
+    const prevQuestionBtnEl = document.getElementById("prev-question-btn");
     const nextQuestionBtnEl = document.getElementById("next-question-btn");
 
     const resultStudentNameEl = document.getElementById("result-student-name");
+    const resultDurationEl = document.getElementById("result-duration");
     const resultScoreEl = document.getElementById("result-score");
     const resultPercentageEl = document.getElementById("result-percentage");
     const submissionDotEl = document.getElementById("submission-dot");
     const submissionTextEl = document.getElementById("submission-text");
+    const retrySendBtnEl = document.getElementById("retry-send-btn");
+    const copySummaryBtnEl = document.getElementById("copy-summary-btn");
+    const downloadSummaryBtnEl = document.getElementById("download-summary-btn");
+    const summaryActionFeedbackEl = document.getElementById("summary-action-feedback");
     const reviewStatsEl = document.getElementById("review-stats");
     const reviewListEl = document.getElementById("review-list");
 
     /**
      * =========================================================================
-     * UTILITY & STORAGE FUNCTIONS
+     * UTILITY, SHUFFLE & STORAGE FUNCTIONS
      * =========================================================================
      */
 
-    /**
-     * Normalizes student name for consistent single-attempt checking.
-     * Trims whitespace, collapses multiple spaces, and lowercases Latin chars.
-     */
     function normalizeStudentName(name) {
       return String(name || "")
         .trim()
@@ -734,7 +766,7 @@
     }
 
     /**
-     * Fisher-Yates shuffle algorithm to randomize choice order on every run.
+     * Fisher-Yates shuffle algorithm to randomize option choices on every attempt.
      */
     function shuffleArray(arr) {
       const copy = arr.slice();
@@ -745,9 +777,22 @@
       return copy;
     }
 
-    /**
-     * Reads completed attempts map from localStorage safely.
-     */
+    function formatMMSS(totalSeconds) {
+      const safeSec = Math.max(0, Math.floor(totalSeconds));
+      const mins = Math.floor(safeSec / 60);
+      const secs = safeSec % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function formatArabicDuration(secondsUsed) {
+      const safeSec = Math.max(1, Math.floor(secondsUsed));
+      const mins = Math.floor(safeSec / 60);
+      const secs = safeSec % 60;
+      if (mins === 0) return `${secs} ثانية`;
+      if (secs === 0) return `${mins} دقيقة`;
+      return `${mins} دقيقة و ${secs} ثانية`;
+    }
+
     function getCompletedAttemptsMap() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_ATTEMPTS);
@@ -758,9 +803,15 @@
       }
     }
 
-    /**
-     * Saves a completed attempt record in localStorage and marks session lock.
-     */
+    function getSessionLockMap() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SESSION_LOCK);
+        return raw ? JSON.parse(raw) : {};
+      } catch (err) {
+        return {};
+      }
+    }
+
     function saveCompletedAttempt(record) {
       try {
         const map = getCompletedAttemptsMap();
@@ -779,27 +830,12 @@
       }
     }
 
-    function getSessionLockMap() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_SESSION_LOCK);
-        return raw ? JSON.parse(raw) : {};
-      } catch (err) {
-        return {};
-      }
-    }
-
-    /**
-     * Checks whether a given normalized student name has already completed the quiz.
-     */
     function hasAlreadyAttempted(normalizedName) {
       const attempts = getCompletedAttemptsMap();
       const sessionLock = getSessionLockMap();
       return Boolean(attempts[normalizedName] || sessionLock[normalizedName]);
     }
 
-    /**
-     * Displays an inline message box on the landing page (no alert/confirm).
-     */
     function showLandingMessage(text, type = "error") {
       landingMessage.textContent = text;
       landingMessage.classList.remove(
@@ -826,23 +862,60 @@
 
     /**
      * =========================================================================
-     * QUIZ FLOW & TIMER LOGIC
+     * TOTAL 45-MINUTE TIMER & QUIZ FLOW
      * =========================================================================
      */
 
-    function clearAllTimers() {
-      if (state.timerInterval) {
-        clearInterval(state.timerInterval);
-        state.timerInterval = null;
+    function clearTimers() {
+      if (state.totalTimerInterval) {
+        clearInterval(state.totalTimerInterval);
+        state.totalTimerInterval = null;
       }
-      if (state.advanceTimeout) {
-        clearTimeout(state.advanceTimeout);
-        state.advanceTimeout = null;
+      if (state.autoAdvanceTimeout) {
+        clearTimeout(state.autoAdvanceTimeout);
+        state.autoAdvanceTimeout = null;
       }
     }
 
+    function updateTotalTimerDisplay() {
+      totalTimerDisplayEl.textContent = formatMMSS(state.totalTimeLeft);
+
+      timerBoxEl.classList.remove("border-amber-500/60", "border-rose-500/80", "timer-urgent");
+      totalTimerDisplayEl.classList.remove("text-white", "text-amber-300", "text-rose-400");
+
+      if (state.totalTimeLeft <= 120) {
+        // Last 2 minutes
+        timerBoxEl.classList.add("border-rose-500/80", "timer-urgent");
+        totalTimerDisplayEl.classList.add("text-rose-400");
+      } else if (state.totalTimeLeft <= 300) {
+        // Last 5 minutes
+        timerBoxEl.classList.add("border-amber-500/60");
+        totalTimerDisplayEl.classList.add("text-amber-300");
+      } else {
+        totalTimerDisplayEl.classList.add("text-white");
+      }
+    }
+
+    function startTotalExamTimer() {
+      clearTimers();
+      state.totalTimeLeft = TOTAL_EXAM_SECONDS;
+      state.elapsedSeconds = 0;
+      updateTotalTimerDisplay();
+
+      state.totalTimerInterval = setInterval(() => {
+        state.totalTimeLeft -= 1;
+        state.elapsedSeconds += 1;
+        updateTotalTimerDisplay();
+
+        if (state.totalTimeLeft <= 0) {
+          clearTimers();
+          finishQuiz(true);
+        }
+      }, 1000);
+    }
+
     function startQuiz(rawName) {
-      const cleanName = rawName.trim().replace(/\s+/g, " ");
+      const cleanName = String(rawName || "").trim().replace(/\s+/g, " ");
       const normalized = normalizeStudentName(cleanName);
 
       if (!cleanName) {
@@ -860,209 +933,169 @@
 
       hideLandingMessage();
 
-      // Prepare 30 questions with randomized option choices on every run
       state.studentName = cleanName;
       state.normalizedName = normalized;
+      state.isSubmitted = false;
+      state.lastAttemptRecord = null;
+      state.selectedByQuestionId = {};
+      state.currentIndex = 0;
+
+      // Randomize answer option order on every attempt via Fisher-Yates shuffle
       state.questions = QUESTION_BANK.map((q) => ({
         ...q,
         shuffledOptions: shuffleArray(q.options)
       }));
-      state.currentIndex = 0;
-      state.userAnswers = [];
-      state.isTransitioning = false;
-      state.completedAt = null;
 
       landingScreen.classList.add("hidden");
       resultsScreen.classList.add("hidden");
       quizScreen.classList.remove("hidden");
 
       activeStudentDisplayEl.textContent = `الطالب: ${state.studentName}`;
+      startTotalExamTimer();
       renderQuestion(0);
     }
 
     function renderQuestion(index) {
-      clearAllTimers();
-      state.isTransitioning = false;
+      if (state.autoAdvanceTimeout) {
+        clearTimeout(state.autoAdvanceTimeout);
+        state.autoAdvanceTimeout = null;
+      }
 
       const q = state.questions[index];
       const total = state.questions.length;
-      const diffInfo = DIFFICULTY_CONFIG[q.difficulty] || DIFFICULTY_CONFIG["متوسط"];
+      const existingChoice = state.selectedByQuestionId[q.id] || null;
 
       questionCounterEl.textContent = `السؤال ${index + 1} من ${total}`;
       questionTopicEl.textContent = q.topic;
       questionTextEl.textContent = q.question;
 
-      // Update difficulty badge
       difficultyBadgeEl.textContent = q.difficulty;
-      difficultyBadgeEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full border ${diffInfo.badgeClass}`;
+      difficultyBadgeEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full border ${
+        DIFFICULTY_BADGE_CLASSES[q.difficulty] || DIFFICULTY_BADGE_CLASSES["متوسط"]
+      }`;
 
-      // Update progress bar
-      const progressPct = ((index + 1) / total) * 100;
-      progressBarEl.style.width = `${progressPct}%`;
+      const answeredCount = Object.keys(state.selectedByQuestionId).length;
+      progressBarEl.style.width = `${Math.max(((index + 1) / total) * 100, (answeredCount / total) * 100)}%`;
 
-      // Reset status & next button
-      autoAdvanceStatusEl.textContent = "اختر إجابة واحدة للانتقال التلقائي أو انتظر انتهاء الوقت";
-      nextQuestionBtnEl.classList.add("hidden");
+      prevQuestionBtnEl.disabled = index === 0;
+      nextQuestionBtnEl.textContent = index === total - 1 ? "إنهاء وتسليم الاختبار" : "التالي";
 
-      // Render shuffled options
+      autoAdvanceStatusEl.textContent = existingChoice
+        ? "تم اختيار إجابة لهذا السؤال (يمكنك تغييرها أو المتابعة)"
+        : "اختر إجابة للانتقال التلقائي أو استخدم السابق / التالي";
+
       optionsContainerEl.innerHTML = "";
       const labels = ["أ", "ب", "ج", "د"];
 
       q.shuffledOptions.forEach((optText, idx) => {
+        const isSelected = existingChoice === optText;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className =
-          "option-btn w-full text-right p-4 rounded-2xl bg-slate-900/85 border border-slate-700/80 text-slate-100 flex items-start gap-3.5 cursor-pointer";
+        btn.className = `option-btn w-full text-right p-3.5 sm:p-4 rounded-2xl border flex items-start gap-3 cursor-pointer ${
+          isSelected
+            ? "bg-sky-500/15 border-sky-400 text-white shadow-md shadow-sky-950/50"
+            : "bg-slate-900/85 border-slate-700/80 text-slate-100"
+        }`;
+
         btn.innerHTML = `
-          <span class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-sky-400 font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">
+          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl ${
+            isSelected
+              ? "bg-sky-400 text-slate-950 border-sky-300"
+              : "bg-slate-800 text-sky-400 border-slate-700"
+          } border font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 mt-0.5">
             ${labels[idx] || idx + 1}
           </span>
-          <span class="text-sm sm:text-base font-semibold leading-relaxed flex-1">${optText}</span>
+          <span class="text-sm sm:text-base font-semibold leading-relaxed flex-1 min-w-0 break-words">${optText}</span>
         `;
-        btn.addEventListener("click", () => handleSelectAnswer(optText, btn));
+
+        btn.addEventListener("click", () => handleSelectAnswer(q, optText));
         optionsContainerEl.appendChild(btn);
       });
-
-      // Start countdown timer based on difficulty
-      state.timeLeft = diffInfo.seconds;
-      updateTimerDisplay();
-
-      state.timerInterval = setInterval(() => {
-        state.timeLeft -= 1;
-        updateTimerDisplay();
-
-        if (state.timeLeft <= 0) {
-          handleTimeExpired();
-        }
-      }, 1000);
     }
 
-    function updateTimerDisplay() {
-      timerDisplayEl.textContent = `${Math.max(0, state.timeLeft)}s`;
+    function handleSelectAnswer(questionObj, selectedOption) {
+      if (state.isSubmitted) return;
 
-      timerBoxEl.classList.remove("border-amber-500/60", "border-rose-500/80", "timer-urgent");
-      timerDisplayEl.classList.remove("text-white", "text-amber-300", "text-rose-400");
+      state.selectedByQuestionId[questionObj.id] = selectedOption;
+      renderQuestion(state.currentIndex);
 
-      if (state.timeLeft <= 5) {
-        timerBoxEl.classList.add("border-rose-500/80", "timer-urgent");
-        timerDisplayEl.classList.add("text-rose-400");
-      } else if (state.timeLeft <= 10) {
-        timerBoxEl.classList.add("border-amber-500/60");
-        timerDisplayEl.classList.add("text-amber-300");
-      } else {
-        timerDisplayEl.classList.add("text-white");
+      autoAdvanceStatusEl.textContent = "تم حفظ إجابتك...";
+
+      if (state.autoAdvanceTimeout) {
+        clearTimeout(state.autoAdvanceTimeout);
+      }
+
+      // Smoothly auto-advance to next question if not on the last question
+      if (state.currentIndex < state.questions.length - 1) {
+        state.autoAdvanceTimeout = setTimeout(() => {
+          if (!state.isSubmitted && state.currentIndex < state.questions.length - 1) {
+            state.currentIndex += 1;
+            renderQuestion(state.currentIndex);
+          }
+        }, 450);
       }
     }
 
-    function disableAllOptionButtons() {
-      const buttons = optionsContainerEl.querySelectorAll("button.option-btn");
-      buttons.forEach((b) => {
-        b.disabled = true;
-        b.classList.remove("cursor-pointer");
-        b.classList.add("opacity-75");
-      });
-    }
-
-    function handleSelectAnswer(selectedOption, clickedBtn) {
-      if (state.isTransitioning) return;
-      state.isTransitioning = true;
-      clearAllTimers();
-      disableAllOptionButtons();
-
-      const q = state.questions[state.currentIndex];
-      const isCorrect = selectedOption === q.correctAnswer;
-
-      // Visual feedback on selected option
-      clickedBtn.classList.remove("opacity-75", "border-slate-700/80");
-      if (isCorrect) {
-        clickedBtn.classList.add("border-emerald-400", "bg-emerald-500/15", "text-emerald-100");
-      } else {
-        clickedBtn.classList.add("border-rose-400", "bg-rose-500/15", "text-rose-100");
+    prevQuestionBtnEl.addEventListener("click", () => {
+      if (state.autoAdvanceTimeout) {
+        clearTimeout(state.autoAdvanceTimeout);
+        state.autoAdvanceTimeout = null;
       }
+      if (state.currentIndex > 0) {
+        state.currentIndex -= 1;
+        renderQuestion(state.currentIndex);
+      }
+    });
 
-      state.userAnswers.push({
-        questionIndex: state.currentIndex,
-        questionId: q.id,
-        topic: q.topic,
-        difficulty: q.difficulty,
-        question: q.question,
-        selectedOption,
-        correctAnswer: q.correctAnswer,
-        explanation: q.explanation,
-        isCorrect,
-        timedOut: false
-      });
-
-      autoAdvanceStatusEl.textContent = isCorrect
-        ? "تم تسجيل إجابتك الصحيحة."
-        : "تم تسجيل إجابتك.";
-
-      nextQuestionBtnEl.classList.remove("hidden");
-      nextQuestionBtnEl.textContent =
-        state.currentIndex === state.questions.length - 1 ? "إنهاء الاختبار" : "السؤال التالي";
-      nextQuestionBtnEl.onclick = () => advanceToNext();
-
-      state.advanceTimeout = setTimeout(() => {
-        advanceToNext();
-      }, 950);
-    }
-
-    function handleTimeExpired() {
-      if (state.isTransitioning) return;
-      state.isTransitioning = true;
-      clearAllTimers();
-      disableAllOptionButtons();
-
-      const q = state.questions[state.currentIndex];
-
-      state.userAnswers.push({
-        questionIndex: state.currentIndex,
-        questionId: q.id,
-        topic: q.topic,
-        difficulty: q.difficulty,
-        question: q.question,
-        selectedOption: null,
-        correctAnswer: q.correctAnswer,
-        explanation: q.explanation,
-        isCorrect: false,
-        timedOut: true
-      });
-
-      autoAdvanceStatusEl.textContent = "انتهى الوقت المحدد لهذا السؤال.";
-      nextQuestionBtnEl.classList.remove("hidden");
-      nextQuestionBtnEl.textContent =
-        state.currentIndex === state.questions.length - 1 ? "إنهاء الاختبار" : "السؤال التالي";
-      nextQuestionBtnEl.onclick = () => advanceToNext();
-
-      state.advanceTimeout = setTimeout(() => {
-        advanceToNext();
-      }, 1000);
-    }
-
-    function advanceToNext() {
-      clearAllTimers();
-      if (state.currentIndex + 1 < state.questions.length) {
+    nextQuestionBtnEl.addEventListener("click", () => {
+      if (state.autoAdvanceTimeout) {
+        clearTimeout(state.autoAdvanceTimeout);
+        state.autoAdvanceTimeout = null;
+      }
+      if (state.currentIndex < state.questions.length - 1) {
         state.currentIndex += 1;
         renderQuestion(state.currentIndex);
       } else {
-        finishQuiz();
+        finishQuiz(false);
       }
-    }
+    });
 
     /**
      * =========================================================================
-     * COMPLETION, SCORING, BACKGROUND SUBMISSION & REVIEW
+     * SCORING, COMPLETION, FORMSUBMIT DELIVERY & REVIEW
      * =========================================================================
      */
 
-    function finishQuiz() {
-      clearAllTimers();
+    function finishQuiz(autoSubmittedByTimer = false) {
+      if (state.isSubmitted) return;
+      state.isSubmitted = true;
+      clearTimers();
 
       const totalQuestions = state.questions.length;
-      const score = state.userAnswers.filter((item) => item.isCorrect).length;
-      const percentage = Math.round((score / totalQuestions) * 10000) / 100; // Up to 2 decimal places
+      const answers = state.questions.map((q, idx) => {
+        const selectedOption = state.selectedByQuestionId[q.id] || null;
+        const isCorrect = selectedOption !== null && selectedOption === q.correctAnswer;
+        return {
+          questionIndex: idx,
+          questionId: q.id,
+          topic: q.topic,
+          difficulty: q.difficulty,
+          question: q.question,
+          selectedOption,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          isCorrect,
+          unanswered: selectedOption === null
+        };
+      });
+
+      const score = answers.filter((item) => item.isCorrect).length;
+      const percentage = Math.round((score / totalQuestions) * 10000) / 100;
       const completedAt = new Date().toISOString();
-      state.completedAt = completedAt;
+      const timeTakenSeconds = Math.min(
+        TOTAL_EXAM_SECONDS,
+        Math.max(1, state.elapsedSeconds || (TOTAL_EXAM_SECONDS - state.totalTimeLeft))
+      );
 
       const attemptRecord = {
         studentName: state.studentName,
@@ -1070,55 +1103,83 @@
         score,
         totalQuestions,
         percentage,
+        timeTakenSeconds,
+        timeTakenLabel: formatArabicDuration(timeTakenSeconds),
+        autoSubmittedByTimer,
         completedAt,
-        answers: state.userAnswers
+        answers
       };
 
-      // Persist single-attempt lock immediately
+      state.lastAttemptRecord = attemptRecord;
       saveCompletedAttempt(attemptRecord);
 
-      // Switch to Results Screen
       quizScreen.classList.add("hidden");
       landingScreen.classList.add("hidden");
       resultsScreen.classList.remove("hidden");
 
       resultStudentNameEl.textContent = `الطالب: ${state.studentName}`;
+      resultDurationEl.textContent = autoSubmittedByTimer
+        ? `تم التسليم تلقائياً عند انتهاء الوقت (45:00) • المستغرق: ${attemptRecord.timeTakenLabel}`
+        : `الوقت المستغرق: ${attemptRecord.timeTakenLabel} من أصل 45:00 دقيقة`;
       resultScoreEl.textContent = `${score} / ${totalQuestions}`;
       resultPercentageEl.textContent = `${percentage}%`;
 
       renderStudyReview(attemptRecord);
-      sendResultSilently(attemptRecord);
+      sendResultToFormSubmit(attemptRecord);
+    }
+
+    function buildPlainSummaryText(record) {
+      const lines = [
+        `نتيجة اختبار Quiz`,
+        `اسم الطالب: ${record.studentName}`,
+        `الدرجة: ${record.score} / ${record.totalQuestions}`,
+        `النسبة المئوية: ${record.percentage}%`,
+        `الوقت المستغرق: ${record.timeTakenLabel}`,
+        `تاريخ التسليم: ${record.completedAt}`,
+        `========================================`
+      ];
+
+      record.answers.forEach((ans, idx) => {
+        const status = ans.isCorrect ? "صحيح" : ans.unanswered ? "لم يُجب" : "خطأ";
+        const chosen = ans.selectedOption || "لم يتم الاختيار";
+        lines.push(
+          `س${idx + 1} (${status}): ${ans.question}`,
+          `إجابة الطالب: ${chosen}`,
+          `الإجابة الصحيحة: ${ans.correctAnswer}`,
+          `----------------------------------------`
+        );
+      });
+
+      return lines.join("\n");
     }
 
     /**
-     * Sends results silently in the background via FormSubmit AJAX endpoint
-     * without displaying the recipient email address anywhere in the UI.
+     * Sends full quiz results via FormSubmit AJAX endpoint.
      */
-    async function sendResultSilently(record) {
-      submissionDotEl.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
-      submissionTextEl.textContent = "جاري تسجيل وإرسال النتيجة...";
+    async function sendResultToFormSubmit(record) {
+      retrySendBtnEl.classList.add("hidden");
+      submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0";
+      submissionTextEl.textContent = "جاري إرسال النتيجة إلى البريد الإلكتروني...";
 
-      const formattedBreakdown = record.answers
+      const detailedRowsText = record.answers
         .map((ans, idx) => {
-          const statusLabel = ans.isCorrect
-            ? "صحيح"
-            : ans.timedOut
-            ? "انتهى الوقت (لم يُجب)"
-            : "خطأ";
+          const statusLabel = ans.isCorrect ? "صحيح" : ans.unanswered ? "لم يُجب" : "خطأ";
           const chosen = ans.selectedOption ? ans.selectedOption : "لم يتم الاختيار";
-          return `س${idx + 1} [${ans.difficulty}] - ${statusLabel}\nالسؤال: ${ans.question}\nإجابة الطالب: ${chosen}\nالإجابة الصحيحة: ${ans.correctAnswer}`;
+          return `س${idx + 1} [${statusLabel}] | ${ans.question} | إجابة الطالب: ${chosen} | الصحيحة: ${ans.correctAnswer}`;
         })
-        .join("\n-----------------------------------\n");
+        .join("\n");
 
       const payload = {
         _subject: `نتيجة اختبار Quiz - ${record.studentName} (${record.score}/${record.totalQuestions} - ${record.percentage}%)`,
-        _template: "box",
+        _template: "table",
         _captcha: "false",
         student_name: record.studentName,
         score: `${record.score} / ${record.totalQuestions}`,
         percentage: `${record.percentage}%`,
-        timestamp: record.completedAt,
-        breakdown: formattedBreakdown
+        duration: record.timeTakenLabel,
+        submission_type: record.autoSubmittedByTimer ? "تسليم تلقائي بانتهاء الوقت" : "تسليم يدوي",
+        completed_at: record.completedAt,
+        answers_breakdown: detailedRowsText
       };
 
       try {
@@ -1131,28 +1192,49 @@
           body: JSON.stringify(payload)
         });
 
-        if (response.ok) {
-          submissionDotEl.className = "w-2 h-2 rounded-full bg-emerald-400";
-          submissionTextEl.textContent = "تم إرسال النتيجة بنجاح";
+        let data = null;
+        try {
+          data = await response.json();
+        } catch (_) {
+          data = null;
+        }
+
+        const msgLower = String((data && data.message) || "").toLowerCase();
+
+        if (response.ok && (data && (data.success === true || data.success === "true" || !msgLower.includes("activate")))) {
+          if (msgLower.includes("activate") || msgLower.includes("confirm")) {
+            submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0";
+            submissionTextEl.textContent =
+              "تم إرسال طلب التفعيل: يرجى فتح البريد الوارد وتأكيد تفعيل FormSubmit لبدء استقبال النتائج.";
+            retrySendBtnEl.classList.remove("hidden");
+          } else {
+            submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0";
+            submissionTextEl.textContent = "تم إرسال النتيجة بنجاح إلى البريد الإلكتروني.";
+          }
+        } else if (msgLower.includes("activate") || msgLower.includes("confirm")) {
+          submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0";
+          submissionTextEl.textContent =
+            "بانتظار تفعيل FormSubmit من البريد الإلكتروني لأول مرة؛ يمكنك أيضاً نسخ أو تحميل ملخص النتيجة بالأسفل.";
+          retrySendBtnEl.classList.remove("hidden");
         } else {
-          submissionDotEl.className = "w-2 h-2 rounded-full bg-amber-400";
-          submissionTextEl.textContent = "تم حفظ النتيجة محلياً";
+          submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0";
+          submissionTextEl.textContent =
+            "تعذر إرسال النتيجة تلقائياً الآن؛ يمكنك إعادة المحاولة أو نسخ/تحميل ملخص النتيجة.";
+          retrySendBtnEl.classList.remove("hidden");
         }
       } catch (err) {
-        console.error("Background submission error:", err);
-        submissionDotEl.className = "w-2 h-2 rounded-full bg-amber-400";
-        submissionTextEl.textContent = "تم حفظ النتيجة محلياً";
+        console.error("FormSubmit submission error:", err);
+        submissionDotEl.className = "w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0";
+        submissionTextEl.textContent =
+          "حدث خطأ في الاتصال أثناء الإرسال؛ يمكنك إعادة المحاولة أو نسخ/تحميل ملخص النتيجة.";
+        retrySendBtnEl.classList.remove("hidden");
       }
     }
 
-    /**
-     * Renders every question with the student's chosen answer, the correct answer,
-     * and the detailed Arabic explanation for study review.
-     */
     function renderStudyReview(record) {
       const correctCount = record.answers.filter((a) => a.isCorrect).length;
-      const wrongCount = record.answers.length - correctCount;
-      reviewStatsEl.textContent = `صحيح: ${correctCount} | غير صحيح / منتهي الوقت: ${wrongCount}`;
+      const wrongOrUnanswered = record.answers.length - correctCount;
+      reviewStatsEl.textContent = `صحيح: ${correctCount} | غير صحيح / لم يُجب: ${wrongOrUnanswered}`;
 
       reviewListEl.innerHTML = "";
 
@@ -1164,18 +1246,16 @@
 
         const statusBadge = item.isCorrect
           ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">إجابة صحيحة</span>`
-          : item.timedOut
-          ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">انتهى الوقت</span>`
+          : item.unanswered
+          ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">لم يُجب</span>`
           : `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">إجابة خاطئة</span>`;
 
-        const studentAnswerText = item.selectedOption
-          ? item.selectedOption
-          : "لم يتم اختيار إجابة (انتهى الوقت)";
+        const studentAnswerText = item.selectedOption || "لم يتم اختيار إجابة";
 
         card.className = `rounded-2xl border p-4 sm:p-5 space-y-3 ${borderClass}`;
         card.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <span class="text-xs font-extrabold text-sky-400">سؤال ${idx + 1}</span>
               <span class="text-xs text-slate-400">• ${item.difficulty}</span>
               <span class="text-xs text-slate-400 hidden sm:inline">• ${item.topic}</span>
@@ -1183,7 +1263,7 @@
             ${statusBadge}
           </div>
 
-          <h4 class="text-base sm:text-lg font-bold text-white leading-relaxed">${item.question}</h4>
+          <h4 class="text-base sm:text-lg font-bold text-white leading-relaxed break-words">${item.question}</h4>
 
           <div class="grid grid-cols-1 gap-2 text-sm">
             <div class="p-3 rounded-xl border ${
@@ -1192,17 +1272,17 @@
                 : "bg-rose-500/10 border-rose-500/25 text-rose-200"
             }">
               <span class="font-bold">إجابتك: </span>
-              <span>${studentAnswerText}</span>
+              <span class="break-words">${studentAnswerText}</span>
             </div>
 
             <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-100">
               <span class="font-bold text-sky-300">الإجابة الصحيحة: </span>
-              <span>${item.correctAnswer}</span>
+              <span class="break-words">${item.correctAnswer}</span>
             </div>
 
             <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/70 text-slate-200 leading-relaxed">
               <span class="font-bold text-amber-300">الشرح: </span>
-              <span>${item.explanation}</span>
+              <span class="break-words">${item.explanation}</span>
             </div>
           </div>
         `;
@@ -1213,7 +1293,7 @@
 
     /**
      * =========================================================================
-     * EVENT LISTENERS
+     * EVENT LISTENERS & SUMMARY EXPORT ACTIONS
      * =========================================================================
      */
     startForm.addEventListener("submit", (event) => {
@@ -1224,6 +1304,58 @@
     studentNameInput.addEventListener("input", () => {
       if (!landingMessage.classList.contains("hidden")) {
         hideLandingMessage();
+      }
+    });
+
+    retrySendBtnEl.addEventListener("click", () => {
+      if (state.lastAttemptRecord) {
+        sendResultToFormSubmit(state.lastAttemptRecord);
+      }
+    });
+
+    copySummaryBtnEl.addEventListener("click", () => {
+      if (!state.lastAttemptRecord) return;
+      const summary = buildPlainSummaryText(state.lastAttemptRecord);
+
+      try {
+        const tempTextarea = document.createElement("textarea");
+        tempTextarea.value = summary;
+        tempTextarea.setAttribute("readonly", "");
+        tempTextarea.style.position = "fixed";
+        tempTextarea.style.opacity = "0";
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempTextarea);
+
+        summaryActionFeedbackEl.textContent = "تم نسخ ملخص النتيجة إلى الحافظة.";
+        summaryActionFeedbackEl.classList.remove("hidden");
+      } catch (err) {
+        console.error("Copy failed:", err);
+        summaryActionFeedbackEl.textContent = "تعذر النسخ التلقائي؛ يمكنك تحميل ملف النتيجة.";
+        summaryActionFeedbackEl.classList.remove("hidden");
+      }
+    });
+
+    downloadSummaryBtnEl.addEventListener("click", () => {
+      if (!state.lastAttemptRecord) return;
+      try {
+        const summary = buildPlainSummaryText(state.lastAttemptRecord);
+        const blob = new Blob([summary], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const safeName = state.lastAttemptRecord.studentName.replace(/[^\u0600-\u06FFa-zA-Z0-9_-]+/g, "_");
+        link.href = url;
+        link.download = `quiz-result-${safeName || "student"}.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        summaryActionFeedbackEl.textContent = "تم تحميل ملف النتيجة بنجاح.";
+        summaryActionFeedbackEl.classList.remove("hidden");
+      } catch (err) {
+        console.error("Download failed:", err);
       }
     });
   </script>
