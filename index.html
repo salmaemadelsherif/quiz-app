@@ -86,7 +86,6 @@
 
       <!-- شاشة الأسئلة -->
       <section id="quiz-screen" class="hidden bg-slate-900/95 border border-slate-800 rounded-2xl p-4 sm:p-7 shadow-2xl space-y-5">
-        <!-- الشريط العلوي: بيانات الطالب والوقت الكلي فقط -->
         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
           <div class="space-y-0.5 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
@@ -98,19 +97,16 @@
             <p id="student-badge" class="text-xs sm:text-sm text-slate-400 truncate">الطالب:</p>
           </div>
 
-          <!-- مؤقت الـ 45 دقيقة الإجمالي -->
           <div id="total-timer-box" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 font-mono text-sm sm:text-base font-bold shrink-0">
             <span class="text-xs font-cairo font-semibold text-slate-400">الوقت المتبقي:</span>
             <span id="total-timer" class="text-blue-400">45:00</span>
           </div>
         </div>
 
-        <!-- شريط التقدم -->
         <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
           <div id="progress-bar" class="h-full bg-blue-500 transition-all duration-300" style="width: 3.33%"></div>
         </div>
 
-        <!-- نص السؤال -->
         <div class="space-y-2">
           <span class="inline-block text-xs font-medium px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
             الوحدة الأولى: البيانات والمعلومات والمعرفة
@@ -118,10 +114,8 @@
           <h2 id="question-text" class="text-lg sm:text-2xl font-bold text-white leading-relaxed"></h2>
         </div>
 
-        <!-- الاختيارات -->
         <div id="options-list" class="space-y-3"></div>
 
-        <!-- أزرار التنقل والإرسال -->
         <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-800">
           <button
             id="prev-btn"
@@ -182,8 +176,8 @@
   </div>
 
   <script>
-    const TOTAL_SECONDS = 45 * 60; // 45 دقيقة إجمالية لكل الاختبار
-    const STORAGE_KEY = 'quiz_data_info_knowledge_v2';
+    const TOTAL_SECONDS = 45 * 60;
+    const STORAGE_KEY = 'quiz_data_info_knowledge_final_v1';
     const FORMSUBMIT_URL = 'https://formsubmit.co/ajax/salmaelsherif875@gmail.com';
     const OPTION_LETTERS = ['أ', 'ب', 'ج', 'د'];
 
@@ -681,7 +675,7 @@
       const lines = [
         `نتيجة اختبار: البيانات والمعلومات والمعرفة`,
         `اسم الطالب: ${resultData.studentName}`,
-        `البريد الإلكتروني: ${resultData.studentEmail || 'غير محدد'}`,
+        `البريد الإلكتروني: ${resultData.studentEmail}`,
         `الدرجة: ${resultData.score} من ${resultData.total} (${resultData.percentage}%)`,
         `الوقت المستغرق: ${resultData.timeSpentText}`,
         `حالة الإرسال: ${resultData.autoSubmittedByTime ? 'انتهى الوقت (45 دقيقة)' : 'تسليم يدوي'}`,
@@ -713,7 +707,7 @@
             _subject: `نتيجة اختبار - ${resultData.studentName} (${resultData.score}/${resultData.total})`,
             _template: 'box',
             student_name: resultData.studentName,
-            student_email: resultData.studentEmail || 'غير محدد',
+            student_email: resultData.studentEmail,
             score: `${resultData.score} / ${resultData.total}`,
             percentage: `${resultData.percentage}%`,
             time_spent: resultData.timeSpentText,
@@ -831,9 +825,7 @@
 
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(resultData));
-      } catch (e) {
-        // تجاهل خطأ التخزين المحلي إن وجد
-      }
+      } catch (e) {}
 
       renderResultScreen(resultData, true);
     }
@@ -841,10 +833,11 @@
     els.startForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const nameVal = els.studentNameInput.value.trim();
-      if (!nameVal) return;
+      const emailVal = els.studentEmailInput.value.trim();
+      if (!nameVal || !emailVal) return;
 
       state.studentName = nameVal;
-      state.studentEmail = els.studentEmailInput.value.trim();
+      state.studentEmail = emailVal;
       state.questions = buildShuffledQuestions();
       state.userAnswers = new Array(state.questions.length).fill(null);
       state.currentIndex = 0;
@@ -910,7 +903,6 @@
       URL.revokeObjectURL(url);
     });
 
-    // التحقق من وجود نتيجة محفوظة مسبقاً
     try {
       const savedRaw = localStorage.getItem(STORAGE_KEY);
       if (savedRaw) {
@@ -922,9 +914,7 @@
           });
         }
       }
-    } catch (e) {
-      // تجاهل أخطاء التخزين
-    }
+    } catch (e) {}
   </script>
 </body>
 </html>
